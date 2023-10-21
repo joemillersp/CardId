@@ -146,9 +146,13 @@
   </ItemDefinitionGroup>
   <ItemGroup>
     <ClCompile Include="main.cpp" />
+    <ClCompile Include="processor.cpp" />
   </ItemGroup>
   <ItemGroup>
     <Image Include="occupied_seat.png" />
+  </ItemGroup>
+  <ItemGroup>
+    <ClInclude Include="processor.h" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
   <ImportGroup Label="ExtensionTargets">
