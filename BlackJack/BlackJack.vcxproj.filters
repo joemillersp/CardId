@@ -13,13 +13,31 @@
       <UniqueIdentifier>{67DA6AB6-F800-4c08-8B7A-83BB121AAD01}</UniqueIdentifier>
       <Extensions>rc;ico;cur;bmp;dlg;rc2;rct;bin;rgs;gif;jpg;jpeg;jpe;resx;tiff;tif;png;wav;mfcribbon-ms</Extensions>
     </Filter>
+    <Filter Include="Source Files\Objects">
+      <UniqueIdentifier>{b924b39e-8569-439d-8dd6-9a9a01e2f282}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source Files\Process">
+      <UniqueIdentifier>{4248d797-6d22-41ff-9a35-5ae31184339f}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Header Files\Objects">
+      <UniqueIdentifier>{9621ec01-539a-4295-8cd0-7abfb3fdd454}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Header Files\Process">
+      <UniqueIdentifier>{69e6cd71-300b-4b4c-80c0-795866da3fbe}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Header Files\Enum">
+      <UniqueIdentifier>{29fdf28b-3cef-443f-b409-f88565ad2d1c}</UniqueIdentifier>
+    </Filter>
   </ItemGroup>
   <ItemGroup>
-    <ClCompile Include="main.cpp">
-      <Filter>Source Files</Filter>
-    </ClCompile>
     <ClCompile Include="processor.cpp">
-      <Filter>Source Files</Filter>
+      <Filter>Source Files\Process</Filter>
+    </ClCompile>
+    <ClCompile Include="main.cpp">
+      <Filter>Source Files\Process</Filter>
+    </ClCompile>
+    <ClCompile Include="card.cpp">
+      <Filter>Source Files\Objects</Filter>
     </ClCompile>
   </ItemGroup>
   <ItemGroup>
@@ -29,7 +47,16 @@
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="processor.h">
-      <Filter>Header Files</Filter>
+      <Filter>Header Files\Process</Filter>
+    </ClInclude>
+    <ClInclude Include="card.h">
+      <Filter>Header Files\Objects</Filter>
+    </ClInclude>
+    <ClInclude Include="suit.h">
+      <Filter>Header Files\Enum</Filter>
+    </ClInclude>
+    <ClInclude Include="rank.h">
+      <Filter>Header Files\Enum</Filter>
     </ClInclude>
   </ItemGroup>
 </Project>

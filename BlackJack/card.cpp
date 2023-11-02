@@ -1,0 +1,140 @@
+#include "Card.h"
+#include "suit.h"
+#include "rank.h"
+#include <iostream>
+#include <opencv2/opencv.hpp>
+#include <opencv2/opencv.hpp>
+
+
+// Default constructor
+Card::Card() : id(boost::uuids::random_generator()()), suit(Suit::UNKNOWN), rank(Rank::UNKNOWN) {}
+
+// Initializing on recognition constructor
+Card::Card(std::string filename) : suit(Suit::UNKNOWN), rank(Rank::UNKNOWN) {
+	id = (boost::uuids::random_generator()());
+
+	if (filename == "Hearts") { suit = Suit::Hearts; }
+	else if (filename == "Diamonds") { suit = Suit::Diamonds; }
+	else if (filename == "Clubs") { suit = Suit::Clubs; }
+	else if (filename == "Spades") { suit = Suit::Spades; }
+	else { std::cout << "Suit not found!" << std::endl; }
+}
+
+// Destructor
+Card::~Card() {
+	// Cleanup code if needed (this example does not require any cleanup)
+}
+
+void Card::setRank(cv::Mat rankImg)
+{
+	std::vector<std::pair<cv::Mat, std::string>> templates;
+
+	if (suit == Suit::Diamonds || suit == Suit::Hearts) {
+		templates = {
+			{cv::imread("cards/rA.jpg", cv::IMREAD_GRAYSCALE), "A"},
+			{cv::imread("cards/r2.jpg", cv::IMREAD_GRAYSCALE), "2"},
+			{cv::imread("cards/r3.jpg", cv::IMREAD_GRAYSCALE), "3"},
+			{cv::imread("cards/r4.jpg", cv::IMREAD_GRAYSCALE), "4"},
+			{cv::imread("cards/r5.jpg", cv::IMREAD_GRAYSCALE), "5"},
+			{cv::imread("cards/r6.jpg", cv::IMREAD_GRAYSCALE), "6"},
+			{cv::imread("cards/r7.jpg", cv::IMREAD_GRAYSCALE), "7"},
+			{cv::imread("cards/r8.jpg", cv::IMREAD_GRAYSCALE), "8"},
+			{cv::imread("cards/r9.jpg", cv::IMREAD_GRAYSCALE), "9"},
+			{cv::imread("cards/r10.jpg", cv::IMREAD_GRAYSCALE), "10"},
+			{cv::imread("cards/rJ.jpg", cv::IMREAD_GRAYSCALE), "J"},
+			{cv::imread("cards/rQ.jpg", cv::IMREAD_GRAYSCALE), "Q"},
+			{cv::imread("cards/rK.jpg", cv::IMREAD_GRAYSCALE), "K"}
+		};
+	}
+	else {
+		templates = {
+			{cv::imread("cards/bA.jpg", cv::IMREAD_GRAYSCALE), "A"},
+			{cv::imread("cards/b2.jpg", cv::IMREAD_GRAYSCALE), "2"},
+			{cv::imread("cards/b3.jpg", cv::IMREAD_GRAYSCALE), "3"},
+			{cv::imread("cards/b4.jpg", cv::IMREAD_GRAYSCALE), "4"},
+			{cv::imread("cards/b5.jpg", cv::IMREAD_GRAYSCALE), "5"},
+			{cv::imread("cards/b6.jpg", cv::IMREAD_GRAYSCALE), "6"},
+			{cv::imread("cards/b7.jpg", cv::IMREAD_GRAYSCALE), "7"},
+			{cv::imread("cards/b8.jpg", cv::IMREAD_GRAYSCALE), "8"},
+			{cv::imread("cards/b9.jpg", cv::IMREAD_GRAYSCALE), "9"},
+			{cv::imread("cards/b10.jpg", cv::IMREAD_GRAYSCALE), "10"},
+			{cv::imread("cards/bJ.jpg", cv::IMREAD_GRAYSCALE), "J"},
+			{cv::imread("cards/bQ.jpg", cv::IMREAD_GRAYSCALE), "Q"},
+			{cv::imread("cards/bK.jpg", cv::IMREAD_GRAYSCALE), "K"},
+		};
+	}
+
+	highlightRankMatch(rankImg, templates);
+}
+
+
+// Getters
+boost::uuids::uuid Card::getId() const {
+	return id;
+}
+
+std::string Card::getRank() const
+{
+	if (rank == Rank::ACE) { return "Ace"; }
+	else if (rank == Rank::TWO) { return "Two"; }
+	else if (rank == Rank::THREE) { return "Three"; }
+	else if (rank == Rank::FOUR) { return "Four"; }
+	else if (rank == Rank::FIVE) { return "Five"; }
+	else if (rank == Rank::SIX) { return "Six"; }
+	else if (rank == Rank::SEVEN) { return "Seven"; }
+	else if (rank == Rank::EIGHT) { return "Eight"; }
+	else if (rank == Rank::NINE) { return "Nine"; }
+	else if (rank == Rank::TEN) { return "Ten"; }
+	else if (rank == Rank::JACK) { return "Jack"; }
+	else if (rank == Rank::QUEEN) { return "Queen"; }
+	else if (rank == Rank::KING) { return "King"; }
+	else { return "UNKNOWN"; }
+}
+
+std::string Card::getSuit() const
+{
+	if (suit == Suit::Spades) { return "Spades"; }
+	else if (suit == Suit::Diamonds) { return "Diamonds"; }
+	else if (suit == Suit::Clubs) { return "Clubs"; }
+	else if (suit == Suit::Hearts) { return "Hearts"; }
+	else { return "UNKNOWN"; }
+}
+
+void Card::highlightRankMatch(cv::Mat rankImg, std::vector<std::pair<cv::Mat, std::string>> templates)
+{
+	// Iterate through the templates
+	for (const auto& templatePair : templates) {
+		cv::Mat result;
+		cv::matchTemplate(rankImg, templatePair.first, result, cv::TM_CCOEFF_NORMED);
+
+		double minVal, maxVal;
+		cv::Point minLoc, maxLoc;
+		cv::minMaxLoc(result, &minVal, &maxVal, &minLoc, &maxLoc);
+
+		// Check if the maximum value from the match exceeds the threshold
+		if (maxVal > 0.7) {
+			std::cout << "Matched with precision: " << maxVal << " to template: " << templatePair.second << std::endl;
+			setRankByFileName(templatePair.second);
+			break;  // Exit the loop after the first match
+		}
+	}
+}
+
+void Card::setRankByFileName(std::string fileName)
+{
+	if (fileName == "A") { rank = Rank::ACE; }
+	else if (fileName == "2") { rank = Rank::TWO; }
+	else if (fileName == "3") { rank = Rank::THREE; }
+	else if (fileName == "4") { rank = Rank::FOUR; }
+	else if (fileName == "5") { rank = Rank::FIVE; }
+	else if (fileName == "6") { rank = Rank::SIX; }
+	else if (fileName == "7") { rank = Rank::SEVEN; }
+	else if (fileName == "8") { rank = Rank::EIGHT; }
+	else if (fileName == "9") { rank = Rank::NINE; }
+	else if (fileName == "10") { rank = Rank::TEN; }
+	else if (fileName == "J") { rank = Rank::JACK; }
+	else if (fileName == "Q") { rank = Rank::QUEEN; }
+	else if (fileName == "K") { rank = Rank::KING; }
+
+	else { std::cout << "Suit not found!" << std::endl; }
+}

@@ -145,6 +145,7 @@
     </Link>
   </ItemDefinitionGroup>
   <ItemGroup>
+    <ClCompile Include="card.cpp" />
     <ClCompile Include="main.cpp" />
     <ClCompile Include="processor.cpp" />
   </ItemGroup>
@@ -152,6 +153,9 @@
     <Image Include="occupied_seat.png" />
   </ItemGroup>
   <ItemGroup>
+    <ClInclude Include="card.h" />
+    <ClInclude Include="rank.h" />
+    <ClInclude Include="suit.h" />
     <ClInclude Include="processor.h" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />

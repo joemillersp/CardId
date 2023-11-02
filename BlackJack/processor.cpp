@@ -1,6 +1,15 @@
 #include "processor.h"
 
-std::map<std::string, cv::Point> prevMatchLocations;
+std::map<boost::uuids::uuid, cv::Point> cardsOnTable;
+
+bool matchLocExistsInValues(const std::map<boost::uuids::uuid, cv::Point>& cardsOnTable, const cv::Point& matchLoc) {
+	for (const auto& pair : cardsOnTable) {
+		if (pair.second == matchLoc) {
+			return true;  // matchLoc found in the values of the map
+		}
+	}
+	return false;  // matchLoc not found in the values
+}
 
 void highlightTemplateMatch(cv::Mat* img, cv::Mat* templ, string* fileName)
 {
@@ -10,6 +19,9 @@ void highlightTemplateMatch(cv::Mat* img, cv::Mat* templ, string* fileName)
 		return;
 	}
 
+	// Create a copy of the original image for annotations
+	cv::Mat annotatedImage = img->clone();
+
 	cv::Mat result;
 	int match_method = cv::TM_CCOEFF_NORMED;
 
@@ -18,45 +30,62 @@ void highlightTemplateMatch(cv::Mat* img, cv::Mat* templ, string* fileName)
 	double minVal, maxVal;
 	cv::Point minLoc, maxLoc;
 
-	// Use a threshold value to determine which matches are good
-	double threshold = 0.95;
+	double threshold = .85;
 
-	// Loop to find all matching templates
+	std::ostringstream oss;
+
 	while (true) {
 		cv::minMaxLoc(result, &minVal, &maxVal, &minLoc, &maxLoc);
 
-		// Check if the maximum value is above a threshold
 		if (maxVal < threshold) {
 			break;
 		}
 
-		cv::Point matchLoc = (match_method == cv::TM_SQDIFF || match_method == cv::TM_SQDIFF_NORMED) ? minLoc : maxLoc;
+		cv::Point matchLoc = maxLoc;
 
-		// Check if this is a new match location
-		if (prevMatchLocations.find(*fileName) == prevMatchLocations.end() || prevMatchLocations[*fileName] != matchLoc) {
-			// Print the template file name
-			std::cout << "New match found for template: " << *fileName << std::endl;
-			// Update the previous match location
-			prevMatchLocations[*fileName] = matchLoc;
+		cv::circle(annotatedImage, maxLoc, 5, cv::Scalar(0, 0, 255), -1);
+
+		cv::Point adjustedTopLeft2(matchLoc.x - 15, matchLoc.y - 30);
+		cv::Point adjustedBottomRight2(matchLoc.x + templ->cols - 5, matchLoc.y + templ->rows - 30);
+
+		cv::Rect roiRect(adjustedTopLeft2, adjustedBottomRight2);
+		cv::Mat rankImage = (*img)(roiRect);  // Use the original image for extraction
+
+
+		if (!matchLocExistsInValues(cardsOnTable, matchLoc)) {
+			Card card = Card(*fileName);
+			card.setRank(rankImage);
+			std::cout << "New match found for: " << card.getRank() << " of " << card.getSuit() << " with ID of: " << card.getId() << endl;
+			cardsOnTable[card.getId()] = matchLoc;
+
+			cv::rectangle(annotatedImage, matchLoc, cv::Point(matchLoc.x + templ->cols, matchLoc.y + templ->rows), cv::Scalar(0, 255, 0), 2, 8, 0);
+
+			double matchValue = maxVal;
+
+			oss.str("");
+			oss.clear();
+			oss << std::fixed << std::setprecision(2) << matchValue;
+			string matchValueStr = oss.str();
+
+			oss.str("");
+			oss.clear();
+			oss << card.getRank() << " of " << fileName->c_str() << " (" << matchValueStr << ")";
+			cv::putText(annotatedImage, oss.str(), cv::Point(matchLoc.x, matchLoc.y - 10), cv::FONT_HERSHEY_SIMPLEX, 1, cv::Scalar(0, 0, 255), .5, 8, false);
 		}
 
-
-		cv::rectangle(*img, matchLoc, cv::Point(matchLoc.x + templ->cols, matchLoc.y + templ->rows), cv::Scalar(0, 255, 0), 2, 8, 0);
-
-		// Annotate the match value
-		std::string matchValueStr = (match_method == cv::TM_SQDIFF || match_method == cv::TM_SQDIFF_NORMED) ? std::to_string(minVal) : std::to_string(maxVal);
-
-		std::ostringstream oss;
-		oss << fileName->c_str() << " (" << matchValueStr << ")";
-
-		cv::putText(*img, oss.str(), cv::Point(matchLoc.x, matchLoc.y - 10), cv::FONT_HERSHEY_SIMPLEX, 1, cv::Scalar(0, 0, 255), .5, 8, false);
-
-		// Suppress the detected area and its neighborhood in the result image
 		int suppression_radius = std::max(templ->cols, templ->rows);
 		cv::rectangle(result, cv::Point(matchLoc.x - suppression_radius / 2, matchLoc.y - suppression_radius / 2),
 			cv::Point(matchLoc.x + templ->cols + suppression_radius / 2, matchLoc.y + templ->rows + suppression_radius / 2), cv::Scalar(0), -1);
+
+		cv::rectangle(annotatedImage, cv::Point(matchLoc.x - suppression_radius / 2, matchLoc.y - suppression_radius / 2),
+			cv::Point(matchLoc.x + templ->cols + suppression_radius / 2, matchLoc.y + templ->rows + suppression_radius / 2), cv::Scalar(0, 255, 0), 2);
+
 	}
+
+	// Copy the annotatedImage back to the pointer img so that the caller sees the updates
+	*img = annotatedImage.clone();
 }
+
 
 void captureAndDisplayDesktop() {
 	Gdiplus::GdiplusStartupInput gdiplusStartupInput;
@@ -64,17 +93,26 @@ void captureAndDisplayDesktop() {
 	Gdiplus::GdiplusStartup(&gdiplusToken, &gdiplusStartupInput, NULL);
 
 	int frame_number = 0;
-	cv::Rect roi; // to store region of interest
-	bool roi_selected = false;
+	cv::Rect roiTable;
+	cv::Rect roiDealer;
+	cv::Rect roiPlayer;
+
+	std::vector<std::pair<cv::Mat, std::string>> templates = {
+{cv::imread("cards/_Clubs.png", cv::IMREAD_GRAYSCALE), "Clubs"},
+{cv::imread("cards/_Diamonds.png", cv::IMREAD_GRAYSCALE), "Diamonds"},
+{cv::imread("cards/_Hearts.png", cv::IMREAD_GRAYSCALE), "Hearts"},
+{cv::imread("cards/_Spades.png", cv::IMREAD_GRAYSCALE), "Spades"},
+	};
+
+	std::ostringstream oss;
 
 	while (true) {
+
 		// Capture the left 50% of the desktop screenshot
 		HDC hScreenDC = GetDC(NULL);
 		HDC hMemoryDC = CreateCompatibleDC(hScreenDC);
-		int screenWidth = GetSystemMetrics(SM_CXSCREEN);
-		int screenHeight = GetSystemMetrics(SM_CYSCREEN);
-		int captureWidth = screenWidth / 2;  // Capture only left 50%
-		int captureHeight = screenHeight / 2;  // Capture only left 50%
+		int captureWidth = GetSystemMetrics(SM_CXSCREEN) / 2;  // Capture only left 50%
+		int captureHeight = GetSystemMetrics(SM_CYSCREEN) / 2;  // Capture only left 50%
 
 		HBITMAP hBitmap = CreateCompatibleBitmap(hScreenDC, captureWidth, captureHeight);
 		HBITMAP hOldBitmap = (HBITMAP)SelectObject(hMemoryDC, hBitmap);
@@ -88,93 +126,34 @@ void captureAndDisplayDesktop() {
 
 		// Annotating frame number onto the frame
 		std::string frame_num_str = "Frame: " + std::to_string(frame_number);
-		cv::putText(desktop,
-			frame_num_str,
-			cv::Point(10, 30),     // Position
-			cv::FONT_HERSHEY_SIMPLEX, // Font
-			1,                      // Font size
-			cv::Scalar(0, 255, 0),  // Color
-			2);                     // Line width
+		cv::putText(desktop, frame_num_str, cv::Point(10, 30), cv::FONT_HERSHEY_SIMPLEX, 1, cv::Scalar(0, 255, 0), 2);
 
+		// Preprocessing
 		cv::cvtColor(desktop, desktop, cv::COLOR_BGRA2GRAY);
+		//GaussianBlur(desktop, desktop, Size(5, 5), 0);
+
+		double threshValue = 155;
 
 		if (frame_number == 0) {
 			// Allow user to select a ROI
-			roi = cv::selectROI("Select Area of Interest", desktop);
-			roi_selected = true;
+			roiTable = cv::selectROI("Select Area of Interest", desktop);
+			desktop = desktop(roiTable);
+			cv::destroyWindow("Select Area of Interest");  // Close the window after selection
 		}
 
-		// Crop the image if a ROI was selected
-		if (roi_selected) {
-			desktop = desktop(roi);
+		if (frame_number == 0) {
+			// Allow user to select a ROI
+			roiDealer = cv::selectROI("Select DEALER'S Area of Interest", desktop);
+			cv::destroyWindow("Select DEALER'S Area of Interest");  // Close the window after selection
+
+			roiPlayer = cv::selectROI("Select PLAYER'S Area of Interest", desktop);
+			cv::destroyWindow("Select PLAYER'S Area of Interest");  // Close the window after selection
 		}
 
-		std::vector<std::pair<cv::Mat, std::string>> templates = {
-   {cv::imread("cards/2_Club.jpg", cv::IMREAD_GRAYSCALE), "2_Club"},
-   {cv::imread("cards/2_Diamond.jpg", cv::IMREAD_GRAYSCALE), "2_Diamond"},
-   {cv::imread("cards/2_Heart.jpg", cv::IMREAD_GRAYSCALE), "2_Heart"},
-   {cv::imread("cards/2_Spade.jpg", cv::IMREAD_GRAYSCALE), "2_Spade"},
-
-   {cv::imread("cards/3_Club.jpg", cv::IMREAD_GRAYSCALE), "3_Club"},
-   {cv::imread("cards/3_Diamond.jpg", cv::IMREAD_GRAYSCALE), "3_Diamond"},
-   {cv::imread("cards/3_Heart.jpg", cv::IMREAD_GRAYSCALE), "3_Heart"},
-   {cv::imread("cards/3_Spade.jpg", cv::IMREAD_GRAYSCALE), "3_Spade"},
-
-   {cv::imread("cards/4_Club.jpg", cv::IMREAD_GRAYSCALE), "4_Club"},
-   {cv::imread("cards/4_Diamond.jpg", cv::IMREAD_GRAYSCALE), "4_Diamond"},
-   {cv::imread("cards/4_Heart.jpg", cv::IMREAD_GRAYSCALE), "4_Heart"},
-   {cv::imread("cards/4_Spade.jpg", cv::IMREAD_GRAYSCALE), "4_Spade"},
-
-   {cv::imread("cards/5_Club.jpg", cv::IMREAD_GRAYSCALE), "5_Club"},
-   {cv::imread("cards/5_Diamond.jpg", cv::IMREAD_GRAYSCALE), "5_Diamond"},
-   {cv::imread("cards/5_Heart.jpg", cv::IMREAD_GRAYSCALE), "5_Heart"},
-   {cv::imread("cards/5_Spade.jpg", cv::IMREAD_GRAYSCALE), "5_Spade"},
-
-   {cv::imread("cards/6_Club.jpg", cv::IMREAD_GRAYSCALE), "6_Club"},
-   {cv::imread("cards/6_Diamond.jpg", cv::IMREAD_GRAYSCALE), "6_Diamond"},
-   {cv::imread("cards/6_Heart.jpg", cv::IMREAD_GRAYSCALE), "6_Heart"},
-   {cv::imread("cards/6_Spade.jpg", cv::IMREAD_GRAYSCALE), "6_Spade"},
-
-   {cv::imread("cards/7_Club.jpg", cv::IMREAD_GRAYSCALE), "7_Club"},
-   {cv::imread("cards/7_Diamond.jpg", cv::IMREAD_GRAYSCALE), "7_Diamond"},
-   {cv::imread("cards/7_Heart.jpg", cv::IMREAD_GRAYSCALE), "7_Heart"},
-   {cv::imread("cards/7_Spade.jpg", cv::IMREAD_GRAYSCALE), "7_Spade"},
-
-   {cv::imread("cards/8_Club.jpg", cv::IMREAD_GRAYSCALE), "8_Club"},
-   {cv::imread("cards/8_Diamond.jpg", cv::IMREAD_GRAYSCALE), "8_Diamond"},
-   {cv::imread("cards/8_Heart.jpg", cv::IMREAD_GRAYSCALE), "8_Heart"},
-   {cv::imread("cards/8_Spade.jpg", cv::IMREAD_GRAYSCALE), "8_Spade"},
-
-   {cv::imread("cards/9_Club.jpg", cv::IMREAD_GRAYSCALE), "9_Club"},
-   {cv::imread("cards/9_Diamond.jpg", cv::IMREAD_GRAYSCALE), "9_Diamond"},
-   {cv::imread("cards/9_Heart.jpg", cv::IMREAD_GRAYSCALE), "9_Heart"},
-   {cv::imread("cards/9_Spade.jpg", cv::IMREAD_GRAYSCALE), "9_Spade"},
-
-   {cv::imread("cards/10_Club.jpg", cv::IMREAD_GRAYSCALE), "10_Club"},
-   {cv::imread("cards/10_Diamond.jpg", cv::IMREAD_GRAYSCALE), "10_Diamond"},
-   {cv::imread("cards/10_Heart.jpg", cv::IMREAD_GRAYSCALE), "10_Heart"},
-   {cv::imread("cards/10_Spade.jpg", cv::IMREAD_GRAYSCALE), "10_Spade"},
-
-   {cv::imread("cards/A_Club.jpg", cv::IMREAD_GRAYSCALE), "A_Club"},
-   {cv::imread("cards/A_Diamond.jpg", cv::IMREAD_GRAYSCALE), "A_Diamond"},
-   {cv::imread("cards/A_Heart.jpg", cv::IMREAD_GRAYSCALE), "A_Heart"},
-   {cv::imread("cards/A_Spade.jpg", cv::IMREAD_GRAYSCALE), "A_Spade"},
-
-   {cv::imread("cards/J_Club.jpg", cv::IMREAD_GRAYSCALE), "J_Club"},
-   {cv::imread("cards/J_Diamond.jpg", cv::IMREAD_GRAYSCALE), "J_Diamond"},
-   {cv::imread("cards/J_Heart.jpg", cv::IMREAD_GRAYSCALE), "J_Heart"},
-   {cv::imread("cards/J_Spade.jpg", cv::IMREAD_GRAYSCALE), "J_Spade"},
-
-   {cv::imread("cards/K_Club.jpg", cv::IMREAD_GRAYSCALE), "K_Club"},
-   {cv::imread("cards/K_Diamond.jpg", cv::IMREAD_GRAYSCALE), "K_Diamond"},
-   {cv::imread("cards/K_Heart.jpg", cv::IMREAD_GRAYSCALE), "K_Heart"},
-   {cv::imread("cards/K_Spade.jpg", cv::IMREAD_GRAYSCALE), "K_Spade"},
-
-   {cv::imread("cards/Q_Club.jpg", cv::IMREAD_GRAYSCALE), "Q_Club"},
-   {cv::imread("cards/Q_Diamond.jpg", cv::IMREAD_GRAYSCALE), "Q_Diamond"},
-   {cv::imread("cards/Q_Heart.jpg", cv::IMREAD_GRAYSCALE), "Q_Heart"},
-   {cv::imread("cards/Q_Spade.jpg", cv::IMREAD_GRAYSCALE), "Q_Spade"}
-		};
+		//oss.str("");  // Clear the contents
+		//oss.clear();  // Clear any error flags
+		//oss << "data/img_" << frame_number << ".png";
+		//imwrite(oss.str(), desktop);
 
 		//IMAGE PROCESSING
 		for (auto& templ : templates) {
