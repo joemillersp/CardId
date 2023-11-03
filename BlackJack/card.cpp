@@ -1,16 +1,11 @@
-#include "Card.h"
-#include "suit.h"
-#include "rank.h"
-#include <iostream>
-#include <opencv2/opencv.hpp>
-#include <opencv2/opencv.hpp>
+#include "card.h"
 
 
 // Default constructor
 Card::Card() : id(boost::uuids::random_generator()()), suit(Suit::UNKNOWN), rank(Rank::UNKNOWN) {}
 
 // Initializing on recognition constructor
-Card::Card(std::string filename) : suit(Suit::UNKNOWN), rank(Rank::UNKNOWN) {
+Card::Card(std::string filename, cv::Point loco) : suit(Suit::UNKNOWN), rank(Rank::UNKNOWN), loco(loco) {
 	id = (boost::uuids::random_generator()());
 
 	if (filename == "Hearts") { suit = Suit::Hearts; }
@@ -67,6 +62,10 @@ void Card::setRank(cv::Mat rankImg)
 	highlightRankMatch(rankImg, templates);
 }
 
+void Card::setLoco(cv::Point l)
+{
+	loco = l;
+}
 
 // Getters
 boost::uuids::uuid Card::getId() const {
@@ -98,6 +97,11 @@ std::string Card::getSuit() const
 	else if (suit == Suit::Clubs) { return "Clubs"; }
 	else if (suit == Suit::Hearts) { return "Hearts"; }
 	else { return "UNKNOWN"; }
+}
+
+cv::Point Card::getLoco() const
+{
+	return loco;
 }
 
 void Card::highlightRankMatch(cv::Mat rankImg, std::vector<std::pair<cv::Mat, std::string>> templates)

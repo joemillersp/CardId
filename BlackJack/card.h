@@ -24,6 +24,7 @@ private:
 	boost::uuids::uuid id;
 	Suit suit;
 	Rank rank;
+	cv::Point loco;
 
 	// Internal functions
 	void highlightRankMatch(cv::Mat rankImg, std::vector<std::pair<cv::Mat, std::string>> templates);
@@ -32,18 +33,20 @@ private:
 public:
 	// Constructors
 	Card();  // Default constructor
-	Card(std::string filename);
+	Card(std::string filename, cv::Point loco);
 
 	// Destructor
 	~Card();
 
 	// Setters (or mutators)
 	void setRank(cv::Mat rankImg);
+	void setLoco(cv::Point l);
 
 	// Getters (or accessors)
 	boost::uuids::uuid getId() const;
 	std::string getRank() const;
 	std::string getSuit() const;
+	cv::Point getLoco() const;
 };
 
 #endif  // CARD_H
