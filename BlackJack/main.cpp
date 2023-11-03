@@ -62,11 +62,14 @@ int main(int argc, char** argv) {
 		});
 	timer->start(1000); // Update every 1000 milliseconds (1 second)
 
-	// Create a button that will intitiate the image processing
+	QLabel* imageLabel = new QLabel(&mainWidget);
+	layout->addWidget(imageLabel);
+
 	QPushButton* begin = new QPushButton("Start Processing", &mainWidget);
 	QObject::connect(begin, &QPushButton::clicked, [&processor]() {
 		processor.captureAndDisplayTable();
 		});
+
 
 
 	// Add the static labels and the scroll areas to the layout

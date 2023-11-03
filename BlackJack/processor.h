@@ -15,12 +15,6 @@
 #include <opencv2/opencv.hpp>
 #include <opencv2/text/ocr.hpp>
 #include <tesseract/baseapi.h>
-// Qt
-#include <QImage>
-#include <QPixmap>
-#include <stdexcept> // For std::logic_error
-#include <QVector>
-#include <QRgb>
 
 // Local project includes
 #include "card.h"
@@ -33,19 +27,19 @@ using namespace cv;
 using namespace std;
 
 class Processor {
-private:
-    std::list<Card> dealersHand;
-    std::list<Card> playersHand;
 
-    QImage matToQImage(const cv::Mat& mat);
-    void printCardsOnTable();
-    bool matchLocExistsInList(const std::list<Card>& cardsList, const cv::Point& matchLoc);
+private:
+	std::list<Card> dealersHand;
+	std::list<Card> playersHand;
+
+	void printCardsOnTable();
+	bool matchLocExistsInList(const std::list<Card>& cardsList, const cv::Point& matchLoc);
 
 public:
-    Processor();
-    void captureAndDisplayTable();
-    std::string getPlayersCardsStr();
-    std::string getDealersCardsStr();
-    void highlightTemplateMatch(cv::Mat* img, Person person);
-    void clearCards();
+	Processor();
+	void captureAndDisplayTable();
+	std::string getPlayersCardsStr();
+	std::string getDealersCardsStr();
+	void highlightTemplateMatch(cv::Mat* img, Person person);
+	void clearCards();
 };
