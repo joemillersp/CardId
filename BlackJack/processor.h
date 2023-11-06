@@ -29,17 +29,27 @@ using namespace std;
 class Processor {
 
 private:
-	std::list<Card> dealersHand;
-	std::list<Card> playersHand;
+	std::vector<Card> dealersHand;
+	std::vector<Card> playersHand;
+	Mat playersImg;
+	Mat dealersImg;
 
 	void printCardsOnTable();
-	bool matchLocExistsInList(const std::list<Card>& cardsList, const cv::Point& matchLoc);
+	bool matchLocExistsInList(const std::vector<Card>& cardsVector, const cv::Point& matchLoc);
 
 public:
 	Processor();
 	void captureAndDisplayTable();
 	std::string getPlayersCardsStr();
 	std::string getDealersCardsStr();
-	void highlightTemplateMatch(cv::Mat* img, Person person);
+
+	Mat getsPlayersImg() const;
+	Mat getsDealersImg() const;
+	std::string getActionStr() const;
+
+	void setPlayersImg(Mat img);
+	void setDealersImg(Mat img);
+
+	void highlightTemplateMatch(cv::Mat* img, Person person, int frameNum);
 	void clearCards();
 };

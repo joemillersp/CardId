@@ -72,7 +72,12 @@ boost::uuids::uuid Card::getId() const {
 	return id;
 }
 
-std::string Card::getRank() const
+Rank Card::getRank() const
+{
+	return rank;
+}
+
+std::string Card::getRankStr() const
 {
 	if (rank == Rank::ACE) { return "Ace"; }
 	else if (rank == Rank::TWO) { return "Two"; }
@@ -90,7 +95,12 @@ std::string Card::getRank() const
 	else { return "UNKNOWN"; }
 }
 
-std::string Card::getSuit() const
+Suit Card::getSuit() const
+{
+	return suit;
+}
+
+std::string Card::getSuitStr() const
 {
 	if (suit == Suit::Spades) { return "Spades"; }
 	else if (suit == Suit::Diamonds) { return "Diamonds"; }
@@ -104,8 +114,11 @@ cv::Point Card::getLoco() const
 	return loco;
 }
 
-void Card::highlightRankMatch(cv::Mat rankImg, std::vector<std::pair<cv::Mat, std::string>> templates)
+void Card::highlightRankMatch(cv::Mat rankImg, const std::vector<std::pair<cv::Mat, std::string>>& templates)
 {
+	double maxValAll = 0; // Variable to store the max value among all templates
+	std::string bestMatchTemplateName; // Variable to store the name of the best match template
+
 	// Iterate through the templates
 	for (const auto& templatePair : templates) {
 		cv::Mat result;
@@ -115,12 +128,20 @@ void Card::highlightRankMatch(cv::Mat rankImg, std::vector<std::pair<cv::Mat, st
 		cv::Point minLoc, maxLoc;
 		cv::minMaxLoc(result, &minVal, &maxVal, &minLoc, &maxLoc);
 
-		// Check if the maximum value from the match exceeds the threshold
-		if (maxVal > 0.7) {
-			std::cout << "Matched with precision: " << maxVal << " to template: " << templatePair.second << std::endl;
-			setRankByFileName(templatePair.second);
-			break;  // Exit the loop after the first match
+		// Check if the maximum value from the match exceeds the best found so far
+		if (maxVal > maxValAll) {
+			maxValAll = maxVal; // Update the best max value
+			bestMatchTemplateName = templatePair.second; // Update the best match template name
 		}
+	}
+
+	// Now we have the best match, we can print it out and set the rank
+	if (maxValAll > 0.6) { // Only accept matches above the threshold
+		std::cout << "Best matched with precision: " << maxValAll << " to template: " << bestMatchTemplateName << std::endl;
+		setRankByFileName(bestMatchTemplateName);
+	}
+	else {
+		std::cout << "No match found with precision above the threshold." << std::endl;
 	}
 }
 

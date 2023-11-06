@@ -27,7 +27,7 @@ private:
 	cv::Point loco;
 
 	// Internal functions
-	void highlightRankMatch(cv::Mat rankImg, std::vector<std::pair<cv::Mat, std::string>> templates);
+	void highlightRankMatch(cv::Mat rankImg, const std::vector<std::pair<cv::Mat, std::string>>& templates);
 	void setRankByFileName(std::string fileName);
 
 public:
@@ -44,8 +44,13 @@ public:
 
 	// Getters (or accessors)
 	boost::uuids::uuid getId() const;
-	std::string getRank() const;
-	std::string getSuit() const;
+
+	Rank getRank() const;
+	std::string getRankStr() const;
+
+	Suit getSuit() const;
+	std::string getSuitStr() const;
+
 	cv::Point getLoco() const;
 };
 

@@ -14,16 +14,43 @@ void Processor::printCardsOnTable() {
 	//}
 }
 
-bool Processor::matchLocExistsInList(const std::list<Card>& cardsList, const cv::Point& matchLoc) {
-	for (const auto& card : cardsList) {
-		if (card.getLoco() == matchLoc) {
-			return true;  // matchLoc found in the list
-		}
+// Callback function to enumerate monitors
+BOOL CALLBACK MonitorEnumProc(HMONITOR hMonitor, HDC hdcMonitor, LPRECT lprcMonitor, LPARAM dwData) {
+	MONITORINFOEX mi;
+	mi.cbSize = sizeof(MONITORINFOEX);
+	GetMonitorInfo(hMonitor, &mi);
+
+	// Check if this is the primary monitor
+	if (!(mi.dwFlags & MONITORINFOF_PRIMARY)) {
+		// We use the rectangle of the monitor (left, top, right, bottom)
+		// Copy the monitor rect to our passed-in LPARAM (which we know is a pointer to RECT)
+		CopyRect((LPRECT)dwData, lprcMonitor);
+		return FALSE;  // Stop enumeration after second monitor is found
 	}
-	return false;  // matchLoc not found in the list
+
+	return TRUE;
 }
 
-void Processor::highlightTemplateMatch(cv::Mat* img, Person person)
+bool Processor::matchLocExistsInList(const std::vector<Card>& cardsVector, const cv::Point& matchLoc) {
+	for (const auto& card : cardsVector) {
+		if (card.getLoco() == matchLoc) {
+			return true;  // matchLoc found in the vector
+		}
+	}
+	return false;  // matchLoc not found in the vector
+}
+
+void Processor::setPlayersImg(Mat p)
+{
+	playersImg = p;
+}
+
+void Processor::setDealersImg(Mat d)
+{
+	dealersImg = d;
+}
+
+void Processor::highlightTemplateMatch(cv::Mat* img, Person person, int frameNum)
 {
 	if (!img || img->empty())
 	{
@@ -75,8 +102,12 @@ void Processor::highlightTemplateMatch(cv::Mat* img, Person person)
 			if (!matchLocExistsInList((person == Person::DEALER ? dealersHand : playersHand), matchLoc)) {
 				Card card(*fileName, matchLoc);
 				card.setRank(rankImage);
-				std::cout << "New match found for: " << card.getRank() << " of " << card.getSuit() << " with ID of: " << boost::uuids::to_string(card.getId()) << endl << endl;
+				std::cout << "New match found for: " << card.getRankStr() << " of " << card.getSuitStr() << " with ID of: " << boost::uuids::to_string(card.getId()) << endl << endl;
 				(person == Person::DEALER ? dealersHand : playersHand).push_back(card);
+
+				if (person == Person::DEALER) {
+					imwrite("data/__img_" + to_string(frameNum) + ".png", pureImage);
+				}
 
 				cv::rectangle(pureImage, matchLoc, cv::Point(matchLoc.x + temp->cols, matchLoc.y + temp->rows), cv::Scalar(0, 255, 0), 2, 8, 0);
 
@@ -88,17 +119,13 @@ void Processor::highlightTemplateMatch(cv::Mat* img, Person person)
 
 				oss.str("");
 				oss.clear();
-				oss << card.getRank() << " of " << fileName->c_str() << " (" << matchValueStr << ")";
+				oss << card.getRankStr() << " of " << fileName->c_str() << " (" << matchValueStr << ")";
 				cv::putText(pureImage, oss.str(), cv::Point(matchLoc.x, matchLoc.y - 10), cv::FONT_HERSHEY_SIMPLEX, 1, cv::Scalar(0, 0, 255), .5, 8, false);
 			}
 
 			// Create supression radius to avoid duplicate matches
 			int suppression_radius = std::max(temp->cols, temp->rows);
 			cv::rectangle(result, cv::Point(matchLoc.x - suppression_radius / 2, matchLoc.y - suppression_radius / 2), cv::Point(matchLoc.x + temp->cols + suppression_radius / 2, matchLoc.y + temp->rows + suppression_radius / 2), cv::Scalar(0), -1);
-
-			// Show supression region
-			cv::rectangle(pureImage, cv::Point(matchLoc.x - suppression_radius / 2, matchLoc.y - suppression_radius / 2), cv::Point(matchLoc.x + temp->cols + suppression_radius / 2, matchLoc.y + temp->rows + suppression_radius / 2), cv::Scalar(0, 255, 0), 2);
-
 		}
 
 		// Copy the pureImage back to the pointer img so that the caller sees the updates
@@ -123,17 +150,23 @@ void Processor::captureAndDisplayTable()
 	std::ostringstream oss;
 
 	while (true) {
+		// Find dimensions of the second monitor
+		RECT secondMonitorRect{};
+		EnumDisplayMonitors(NULL, NULL, MonitorEnumProc, (LPARAM)&secondMonitorRect);
+		int captureWidth = secondMonitorRect.right - secondMonitorRect.left;
+		int captureHeight = secondMonitorRect.bottom - secondMonitorRect.top;
 
-		// Capture the left 50% of the table screenshot
+		// Create a DC for the second monitor
 		HDC hScreenDC = GetDC(NULL);
 		HDC hMemoryDC = CreateCompatibleDC(hScreenDC);
-		int captureWidth = GetSystemMetrics(SM_CXSCREEN) / 2;  // Capture only left 50%
-		int captureHeight = GetSystemMetrics(SM_CYSCREEN);  // Capture only left 50%
 
-
+		// Create a compatible bitmap for the second monitor size
 		HBITMAP hBitmap = CreateCompatibleBitmap(hScreenDC, captureWidth, captureHeight);
 		HBITMAP hOldBitmap = (HBITMAP)SelectObject(hMemoryDC, hBitmap);
-		BitBlt(hMemoryDC, 0, 0, captureWidth, captureHeight, hScreenDC, 0, 0, SRCCOPY);
+
+		// Capture the second monitor by offsetting to its top-left corner
+		BitBlt(hMemoryDC, 0, 0, captureWidth, captureHeight, hScreenDC, secondMonitorRect.left, secondMonitorRect.top, SRCCOPY);
+
 
 		BITMAPINFOHEADER bi = { 0 };
 		bi.biSize = sizeof(BITMAPINFOHEADER);
@@ -146,10 +179,12 @@ void Processor::captureAndDisplayTable()
 		cv::Mat table(captureHeight, captureWidth, CV_8UC4), dealer, player;;  // Create a 4-channel Mat
 		GetDIBits(hMemoryDC, hBitmap, 0, captureHeight, table.data, (BITMAPINFO*)&bi, DIB_RGB_COLORS);
 
+		// Release resources
 		SelectObject(hMemoryDC, hOldBitmap);
 		DeleteDC(hMemoryDC);
 		DeleteObject(hBitmap);
 		ReleaseDC(NULL, hScreenDC);
+
 
 		// Annotating frame number onto the frame
 		std::string frame_num_str = "Frame: " + std::to_string(frame_number);
@@ -202,16 +237,17 @@ void Processor::captureAndDisplayTable()
 		* Very important portion when integrating counting logic but not needed while implementing basic strategy recs.
 		*
 		*
-
-		*/
 		//highlightTemplateMatch(&table);
 		//cv::imshow("Table Screenshot", table);
+		*/
 
-		highlightTemplateMatch(&player, Person::PLAYER);
+		highlightTemplateMatch(&player, Person::PLAYER, frame_number);
 		cv::imshow("Player Screenshot", player);
+		setPlayersImg(player);
 
-		highlightTemplateMatch(&dealer, Person::DEALER);
+		highlightTemplateMatch(&dealer, Person::DEALER, frame_number);
 		cv::imshow("Dealer Screenshot", dealer);
+		setDealersImg(dealer);
 
 		printCardsOnTable();
 
@@ -231,7 +267,7 @@ std::string Processor::getPlayersCardsStr()
 	std::ostringstream oss;
 	oss << endl;
 	for (const auto& card : playersHand) {
-		oss << card.getRank() << " of " << card.getSuit() << " (" << boost::uuids::to_string(card.getId()).substr(0, 4) << ")"
+		oss << card.getRankStr() << " of " << card.getSuitStr() << " (" << boost::uuids::to_string(card.getId()).substr(0, 4) << ")"
 			<< std::endl;
 	}
 	return oss.str();
@@ -242,8 +278,79 @@ std::string Processor::getDealersCardsStr()
 	std::ostringstream oss;
 	oss << endl;
 	for (const auto& card : dealersHand) {
-		oss << card.getRank() << " of " << card.getSuit() << " (" << boost::uuids::to_string(card.getId()).substr(0, 4) << ")"
+		oss << card.getRankStr() << " of " << card.getSuitStr() << " (" << boost::uuids::to_string(card.getId()).substr(0, 4) << ")"
 			<< std::endl;
 	}
 	return oss.str();
+}
+
+Mat Processor::getsPlayersImg() const
+{
+	return playersImg;
+}
+
+Mat Processor::getsDealersImg() const
+{
+	return dealersImg;
+}
+
+std::string Processor::getActionStr() const
+{
+	// Starting with just basic strategy:
+
+	/*
+	* Check if enough cards are down to begin decision making
+	*/
+	if (dealersHand.size() < 1 || playersHand.size() < 2) {
+		return "Hand is immature";
+	}
+
+	/*
+	* Check if spliting is an option
+	*/
+	if (playersHand.size() == 2 && playersHand[0].getRank() == playersHand[0].getRank()) {
+
+		// Always split aces and 8s
+		if (playersHand[0].getRank() == Rank::ACE || playersHand[0].getRank() == Rank::EIGHT) {
+			return "SPLIT";
+		}
+
+		/*
+		* A pair of 9’s splits against dealer 2 through 9, except for 7, otherwise stand.
+		*/
+		if (playersHand[0].getRank() == Rank::NINE /*&& dealer's card is 2->9 except 7*/) {
+			return "SPLIT";
+		}
+
+		/*
+		* A pair of 7’s splits against dealer 2 through 7, otherwise hit.
+		*/
+		if (playersHand[0].getRank() == Rank::SEVEN) {
+			return "SPLIT";
+		}
+
+		/*
+		* A pair of 6’s splits against dealer 2 through 6, otherwise hit.
+		*/
+
+		/*
+		* A pair of 5’s doubles against dealer 2 through 9, otherwise hit.
+		*/
+		// double 5s should just be treated as a hard 10, defer
+
+		/*
+		* A pair of 4’s splits against dealer 5 and 6, otherwise hit.
+		*/
+
+		/*
+		* A pair of 3’s splits against dealer 2 through 7, otherwise hit.
+		*/
+
+		/*
+		* A pair of 2’s splits against dealer 2 through 7, otherwise hit.
+		*/
+	}
+
+
+	return string();
 }

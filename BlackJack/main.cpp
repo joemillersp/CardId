@@ -8,79 +8,129 @@
 #include <QVBoxLayout>
 #include <QWidget>
 #include <QTimer>
+#include <QDateTime>
 #include <QScrollArea>
+#include <QHBoxLayout> // Include QHBoxLayout
+#include <QLineEdit>   // Include QLineEdit
 
 using namespace cv;
 using namespace std;
 
 int main(int argc, char** argv) {
-	QApplication app(argc, argv);
-	Processor processor = Processor();
+    QApplication app(argc, argv);
+    Processor processor = Processor();
 
-	// Create main widget
-	QWidget mainWidget;
-	mainWidget.setWindowTitle("Simple Qt Example");
-	mainWidget.resize(300, 200);
-	QVBoxLayout* layout = new QVBoxLayout(&mainWidget);
+    // Create main widget
+    QWidget mainWidget;
+    mainWidget.setWindowTitle("Simple Qt Example");
+    mainWidget.resize(800, 400); // Adjust the window size
 
-	// Create labels for the player's and dealer's hands
-	QLabel* playersLabel = new QLabel("Player's Hand:", &mainWidget);
-	QLabel* dealersLabel = new QLabel("Dealer's Hand:", &mainWidget);
+    QVBoxLayout* layout = new QVBoxLayout(&mainWidget);
 
-	// Create scroll areas for the cards
-	QScrollArea* playersScrollArea = new QScrollArea(&mainWidget);
-	QLabel* playersHand = new QLabel();
-	playersHand->setWordWrap(true);
-	playersScrollArea->setWidget(playersHand);
-	playersScrollArea->setWidgetResizable(true);
-	playersScrollArea->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
-	playersScrollArea->setVerticalScrollBarPolicy(Qt::ScrollBarAsNeeded);
+    // Create a label and text box for the new content
+    QLabel* actionLabel = new QLabel("Action:", &mainWidget);
+    QLineEdit* actionTextBox = new QLineEdit(&mainWidget);
 
-	QScrollArea* dealersScrollArea = new QScrollArea(&mainWidget);
-	QLabel* dealersHand = new QLabel();
-	dealersHand->setWordWrap(true);
-	dealersScrollArea->setWidget(dealersHand);
-	dealersScrollArea->setWidgetResizable(true);
-	dealersScrollArea->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
-	dealersScrollArea->setVerticalScrollBarPolicy(Qt::ScrollBarAsNeeded);
+    // Add the new label and text box to the main layout
+    layout->addWidget(actionLabel);
+    layout->addWidget(actionTextBox);
 
-	// Create a button that will print to the console when clicked
-	QPushButton* clearTable = new QPushButton("Clear Table", &mainWidget);
-	QObject::connect(clearTable, &QPushButton::clicked, [&processor]() {
-		processor.clearCards();
-		});
+    // Create a QHBoxLayout for the image and player's hand
+    QHBoxLayout* imageAndHandLayout = new QHBoxLayout; // Create a horizontal layout
+    layout->addLayout(imageAndHandLayout); // Add the horizontal layout to the main layout
 
-	// Initialize the labels with the current value of cards
-	playersHand->setText(QString::fromStdString(processor.getPlayersCardsStr()));
-	dealersHand->setText(QString::fromStdString(processor.getDealersCardsStr()));
+    // Create labels for the player's and dealer's hands
+    QLabel* playersLabel = new QLabel("Player's Hand:", &mainWidget);
+    QLabel* dealersLabel = new QLabel("Dealer's Hand:", &mainWidget);
 
-	// Set up a QTimer to periodically check for updates
-	QTimer* timer = new QTimer(&mainWidget);
-	QObject::connect(timer, &QTimer::timeout, [&processor, playersHand, dealersHand]() {
-		playersHand->setText(QString::fromStdString(processor.getPlayersCardsStr()));
-		dealersHand->setText(QString::fromStdString(processor.getDealersCardsStr()));
-		});
-	timer->start(1000); // Update every 1000 milliseconds (1 second)
+    // Create scroll areas for the cards
+    QScrollArea* playersScrollArea = new QScrollArea(&mainWidget);
+    QLabel* playersHand = new QLabel();
+    playersHand->setWordWrap(true);
+    playersScrollArea->setWidget(playersHand);
+    playersScrollArea->setWidgetResizable(true);
+    playersScrollArea->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
+    playersScrollArea->setVerticalScrollBarPolicy(Qt::ScrollBarAsNeeded);
 
-	QLabel* imageLabel = new QLabel(&mainWidget);
-	layout->addWidget(imageLabel);
-
-	QPushButton* begin = new QPushButton("Start Processing", &mainWidget);
-	QObject::connect(begin, &QPushButton::clicked, [&processor]() {
-		processor.captureAndDisplayTable();
-		});
+    QScrollArea* dealersScrollArea = new QScrollArea(&mainWidget);
+    QLabel* dealersHand = new QLabel();
+    dealersHand->setWordWrap(true);
+    dealersScrollArea->setWidget(dealersHand);
+    dealersScrollArea->setWidgetResizable(true);
+    dealersScrollArea->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
+    dealersScrollArea->setVerticalScrollBarPolicy(Qt::ScrollBarAsNeeded);
 
 
+    // Create a button that will print to the console when clicked
+    QPushButton* clearTable = new QPushButton("Clear Table", &mainWidget);
+    QObject::connect(clearTable, &QPushButton::clicked, [&processor]() {
+        processor.clearCards();
+        });
 
-	// Add the static labels and the scroll areas to the layout
-	layout->addWidget(playersLabel);
-	layout->addWidget(playersScrollArea);
-	layout->addWidget(dealersLabel);
-	layout->addWidget(dealersScrollArea);
-	layout->addWidget(begin);
-	layout->addWidget(clearTable);
+    QLabel* playerImgLabel = new QLabel(&mainWidget);
+    QLabel* dealerImgLabel = new QLabel(&mainWidget);
 
-	mainWidget.show();
+    // Set up a QTimer to periodically update all elements
+    QTimer* updateTimer = new QTimer(&mainWidget);
+    QObject::connect(updateTimer, &QTimer::timeout, [&]() {
+        // Update the content of the action label and text box
+        std::string actionString = processor.getActionStr();
+        QString actionQString = QString::fromStdString(actionString);
+        actionTextBox->setText(actionQString);
 
-	return app.exec();
+        // Update the content of the player's and dealer's labels
+        playersHand->setText(QString::fromStdString(processor.getPlayersCardsStr()));
+        dealersHand->setText(QString::fromStdString(processor.getDealersCardsStr()));
+
+        // Update the images
+        Mat playerMat = processor.getsPlayersImg();
+        Mat dealerMat = processor.getsDealersImg();
+
+        if (!playerMat.empty()) {
+            cv::cvtColor(playerMat, playerMat, cv::COLOR_GRAY2BGR);
+            cv::cvtColor(dealerMat, dealerMat, cv::COLOR_GRAY2BGR);
+
+            QImage qPlayerImage(playerMat.data, playerMat.cols, playerMat.rows, playerMat.step, QImage::Format_RGB888);
+            QImage qDealerImage(dealerMat.data, dealerMat.cols, dealerMat.rows, dealerMat.step, QImage::Format_RGB888);
+
+            // Display the QImage in the QLabel
+            QPixmap pixmapPlayer = QPixmap::fromImage(qPlayerImage);
+            playerImgLabel->setPixmap(pixmapPlayer);
+
+            QPixmap pixmapDealer = QPixmap::fromImage(qDealerImage);
+            dealerImgLabel->setPixmap(pixmapDealer);
+        }
+        });
+    updateTimer->start(1000); // Update every 1000 milliseconds (1 second)
+
+    QPushButton* begin = new QPushButton("Start Processing", &mainWidget);
+    QObject::connect(begin, &QPushButton::clicked, [&processor]() {
+        processor.captureAndDisplayTable();
+        });
+
+    // Create a QVBoxLayout for the player's hand label and scroll area
+    QVBoxLayout* playersLayout = new QVBoxLayout;
+    playersLayout->addWidget(playersLabel); // Add the player's label
+    playersLayout->addWidget(playersScrollArea); // Add the player's scroll area
+
+    // Create a QVBoxLayout for the dealer's hand label and scroll area
+    QVBoxLayout* dealersLayout = new QVBoxLayout;
+    dealersLayout->addWidget(dealersLabel); // Add the dealer's label
+    dealersLayout->addWidget(dealersScrollArea); // Add the dealer's scroll area
+
+    imageAndHandLayout->addWidget(playerImgLabel); // Add the image label to the horizontal layout
+    imageAndHandLayout->addLayout(playersLayout); // Add the player's layout to the horizontal layout
+    imageAndHandLayout->addWidget(dealerImgLabel); // Add the image label to the horizontal layout
+    imageAndHandLayout->addLayout(dealersLayout); // Add the dealer's layout to the horizontal layout
+
+    // Set the alignment of the imageAndHandLayout to align items to the top
+    imageAndHandLayout->setAlignment(Qt::AlignTop);
+
+    // Add the remaining widgets to the main layout
+    layout->addWidget(begin);
+    layout->addWidget(clearTable);
+
+    mainWidget.show();
+
+    return app.exec();
 }
