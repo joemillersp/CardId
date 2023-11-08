@@ -26,36 +26,36 @@ void Card::setRank(cv::Mat rankImg)
 
 	if (suit == Suit::Diamonds || suit == Suit::Hearts) {
 		templates = {
-			{cv::imread("cards/rA.jpg", cv::IMREAD_GRAYSCALE), "A"},
-			{cv::imread("cards/r2.jpg", cv::IMREAD_GRAYSCALE), "2"},
-			{cv::imread("cards/r3.jpg", cv::IMREAD_GRAYSCALE), "3"},
-			{cv::imread("cards/r4.jpg", cv::IMREAD_GRAYSCALE), "4"},
-			{cv::imread("cards/r5.jpg", cv::IMREAD_GRAYSCALE), "5"},
-			{cv::imread("cards/r6.jpg", cv::IMREAD_GRAYSCALE), "6"},
-			{cv::imread("cards/r7.jpg", cv::IMREAD_GRAYSCALE), "7"},
-			{cv::imread("cards/r8.jpg", cv::IMREAD_GRAYSCALE), "8"},
-			{cv::imread("cards/r9.jpg", cv::IMREAD_GRAYSCALE), "9"},
-			{cv::imread("cards/r10.jpg", cv::IMREAD_GRAYSCALE), "10"},
-			{cv::imread("cards/rJ.jpg", cv::IMREAD_GRAYSCALE), "J"},
-			{cv::imread("cards/rQ.jpg", cv::IMREAD_GRAYSCALE), "Q"},
-			{cv::imread("cards/rK.jpg", cv::IMREAD_GRAYSCALE), "K"}
+			{cv::imread("cards/red_a.png", cv::IMREAD_GRAYSCALE), "A"},
+			{cv::imread("cards/red_2.png", cv::IMREAD_GRAYSCALE), "2"},
+			{cv::imread("cards/red_3.png", cv::IMREAD_GRAYSCALE), "3"},
+			{cv::imread("cards/red_4.png", cv::IMREAD_GRAYSCALE), "4"},
+			{cv::imread("cards/red_5.png", cv::IMREAD_GRAYSCALE), "5"},
+			{cv::imread("cards/red_6.png", cv::IMREAD_GRAYSCALE), "6"},
+			{cv::imread("cards/red_7.png", cv::IMREAD_GRAYSCALE), "7"},
+			{cv::imread("cards/red_8.png", cv::IMREAD_GRAYSCALE), "8"},
+			{cv::imread("cards/red_9.png", cv::IMREAD_GRAYSCALE), "9"},
+			{cv::imread("cards/red_10.png", cv::IMREAD_GRAYSCALE), "10"},
+			{cv::imread("cards/red_j.png", cv::IMREAD_GRAYSCALE), "J"},
+			{cv::imread("cards/red_q.png", cv::IMREAD_GRAYSCALE), "Q"},
+			{cv::imread("cards/red_k.png", cv::IMREAD_GRAYSCALE), "K"},
 		};
 	}
 	else {
 		templates = {
-			{cv::imread("cards/bA.jpg", cv::IMREAD_GRAYSCALE), "A"},
-			{cv::imread("cards/b2.jpg", cv::IMREAD_GRAYSCALE), "2"},
-			{cv::imread("cards/b3.jpg", cv::IMREAD_GRAYSCALE), "3"},
-			{cv::imread("cards/b4.jpg", cv::IMREAD_GRAYSCALE), "4"},
-			{cv::imread("cards/b5.jpg", cv::IMREAD_GRAYSCALE), "5"},
-			{cv::imread("cards/b6.jpg", cv::IMREAD_GRAYSCALE), "6"},
-			{cv::imread("cards/b7.jpg", cv::IMREAD_GRAYSCALE), "7"},
-			{cv::imread("cards/b8.jpg", cv::IMREAD_GRAYSCALE), "8"},
-			{cv::imread("cards/b9.jpg", cv::IMREAD_GRAYSCALE), "9"},
-			{cv::imread("cards/b10.jpg", cv::IMREAD_GRAYSCALE), "10"},
-			{cv::imread("cards/bJ.jpg", cv::IMREAD_GRAYSCALE), "J"},
-			{cv::imread("cards/bQ.jpg", cv::IMREAD_GRAYSCALE), "Q"},
-			{cv::imread("cards/bK.jpg", cv::IMREAD_GRAYSCALE), "K"},
+			{cv::imread("cards/black_a.png", cv::IMREAD_GRAYSCALE), "A"},
+			{cv::imread("cards/black_2.png", cv::IMREAD_GRAYSCALE), "2"},
+			{cv::imread("cards/black_3.png", cv::IMREAD_GRAYSCALE), "3"},
+			{cv::imread("cards/black_4.png", cv::IMREAD_GRAYSCALE), "4"},
+			{cv::imread("cards/black_5.png", cv::IMREAD_GRAYSCALE), "5"},
+			{cv::imread("cards/black_6.png", cv::IMREAD_GRAYSCALE), "6"},
+			{cv::imread("cards/black_7.png", cv::IMREAD_GRAYSCALE), "7"},
+			{cv::imread("cards/black_8.png", cv::IMREAD_GRAYSCALE), "8"},
+			{cv::imread("cards/black_9.png", cv::IMREAD_GRAYSCALE), "9"},
+			{cv::imread("cards/black_10.png", cv::IMREAD_GRAYSCALE), "10"},
+			{cv::imread("cards/black_j.png", cv::IMREAD_GRAYSCALE), "J"},
+			{cv::imread("cards/black_q.png", cv::IMREAD_GRAYSCALE), "Q"},
+			{cv::imread("cards/black_k.png", cv::IMREAD_GRAYSCALE), "K"},
 		};
 	}
 

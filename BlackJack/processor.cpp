@@ -14,6 +14,76 @@ void Processor::printCardsOnTable() {
 	//}
 }
 
+int Processor::getSoftTotalExcludingAces() const {
+	int totalExcludingAces = 0;
+	int aceCount = 0;
+
+	// First, add up the total of the non-Ace cards and count the Aces.
+	for (const Card& card : playersHand) {
+		Rank rank = card.getRank();
+		if (rank == Rank::ACE) {
+			aceCount++; // Count the number of Aces
+		}
+		else {
+			totalExcludingAces += (rank >= Rank::TEN) ? 10 : static_cast<int>(rank);
+		}
+	}
+
+	// Now check if including an Ace as 11 would make the hand soft
+	if (aceCount > 0 && (totalExcludingAces + 11 + (aceCount - 1) <= 21)) {
+		// It's a soft hand because including one Ace as 11 does not bust the hand
+		return totalExcludingAces;
+	}
+	else {
+		// This error message might not be necessary since we don't have a soft hand here
+		std::cerr << "Error: This is not a soft hand." << std::endl;
+		return -1; // You may handle this error case as appropriate for your program
+	}
+}
+
+int Processor::computePlayerHandTotal() const
+{
+	int total = 0;
+	int aceCount = 0;
+
+	// First, add up the total of the non-Ace cards and count the Aces.
+	for (const Card& card : playersHand) {
+		Rank rank = card.getRank();
+		if (rank == Rank::ACE) {
+			aceCount++;
+		}
+		else {
+			// Add the value of the card to the total
+			total += (rank >= Rank::TEN) ? 10 : static_cast<int>(rank);
+		}
+	}
+
+	// Now, add the Aces to the total, using 11 for the first Ace if it doesn't bust the hand,
+	// and 1 for the rest of the Aces.
+	for (int i = 0; i < aceCount; ++i) {
+		if (total + 11 > 21) {
+			total += 1; // Use Ace as 1 if 11 would bust the hand
+		}
+		else {
+			total += (i == 0) ? 11 : 1; // Use 11 for the first Ace, if possible
+		}
+	}
+
+	return total;
+}
+
+bool Processor::playerHasBlackjack() const
+{
+	if (playersHand.size() == 2) {
+		Rank firstCardRank = playersHand[0].getRank();
+		Rank secondCardRank = playersHand[1].getRank();
+
+		return ((firstCardRank == Rank::ACE && isTenValueCard(secondCardRank)) ||
+			(secondCardRank == Rank::ACE && isTenValueCard(firstCardRank)));
+	}
+	return false;
+}
+
 // Callback function to enumerate monitors
 BOOL CALLBACK MonitorEnumProc(HMONITOR hMonitor, HDC hdcMonitor, LPRECT lprcMonitor, LPARAM dwData) {
 	MONITORINFOEX mi;
@@ -38,6 +108,11 @@ bool Processor::matchLocExistsInList(const std::vector<Card>& cardsVector, const
 		}
 	}
 	return false;  // matchLoc not found in the vector
+}
+
+bool Processor::isTenValueCard(const Rank& rank) const
+{
+	return rank == Rank::TEN || rank == Rank::JACK || rank == Rank::QUEEN || rank == Rank::KING;
 }
 
 void Processor::setPlayersImg(Mat p)
@@ -105,8 +180,8 @@ void Processor::highlightTemplateMatch(cv::Mat* img, Person person, int frameNum
 				std::cout << "New match found for: " << card.getRankStr() << " of " << card.getSuitStr() << " with ID of: " << boost::uuids::to_string(card.getId()) << endl << endl;
 				(person == Person::DEALER ? dealersHand : playersHand).push_back(card);
 
-				if (person == Person::DEALER) {
-					imwrite("data/__img_" + to_string(frameNum) + ".png", pureImage);
+				if (person == Person::PLAYER) {
+					imwrite("data/__rankImage_" + to_string(frameNum) + ".png", rankImage);
 				}
 
 				cv::rectangle(pureImage, matchLoc, cv::Point(matchLoc.x + temp->cols, matchLoc.y + temp->rows), cv::Scalar(0, 255, 0), 2, 8, 0);
@@ -188,7 +263,7 @@ void Processor::captureAndDisplayTable()
 
 		// Annotating frame number onto the frame
 		std::string frame_num_str = "Frame: " + std::to_string(frame_number);
-		cv::putText(table, frame_num_str, cv::Point(10, 30), cv::FONT_HERSHEY_SIMPLEX, 1, cv::Scalar(0, 255, 0), 2);
+		//cv::putText(table, frame_num_str, cv::Point(10, 30), cv::FONT_HERSHEY_SIMPLEX, 1, cv::Scalar(0, 255, 0), 2);
 
 		// Preprocessing
 		cv::cvtColor(table, table, cv::COLOR_BGRA2GRAY);
@@ -242,14 +317,14 @@ void Processor::captureAndDisplayTable()
 		*/
 
 		highlightTemplateMatch(&player, Person::PLAYER, frame_number);
-		cv::imshow("Player Screenshot", player);
+		//cv::imshow("Player Screenshot", player);
 		setPlayersImg(player);
 
 		highlightTemplateMatch(&dealer, Person::DEALER, frame_number);
-		cv::imshow("Dealer Screenshot", dealer);
+		//cv::imshow("Dealer Screenshot", dealer);
 		setDealersImg(dealer);
 
-		printCardsOnTable();
+		//printCardsOnTable();
 
 		if (cv::waitKey(1) == 2) {
 			break;
@@ -294,63 +369,249 @@ Mat Processor::getsDealersImg() const
 	return dealersImg;
 }
 
-std::string Processor::getActionStr() const
-{
-	// Starting with just basic strategy:
+std::string Processor::getActionStr() const {
 
-	/*
-	* Check if enough cards are down to begin decision making
-	*/
+	// Check if ready to analyze.
 	if (dealersHand.size() < 1 || playersHand.size() < 2) {
 		return "Hand is immature";
 	}
 
-	/*
-	* Check if spliting is an option
-	*/
-	if (playersHand.size() == 2 && playersHand[0].getRank() == playersHand[0].getRank()) {
+	Rank dealerUpCard = dealersHand[0].getRank();
 
-		// Always split aces and 8s
-		if (playersHand[0].getRank() == Rank::ACE || playersHand[0].getRank() == Rank::EIGHT) {
-			return "SPLIT";
-		}
-
-		/*
-		* A pair of 9’s splits against dealer 2 through 9, except for 7, otherwise stand.
-		*/
-		if (playersHand[0].getRank() == Rank::NINE /*&& dealer's card is 2->9 except 7*/) {
-			return "SPLIT";
-		}
-
-		/*
-		* A pair of 7’s splits against dealer 2 through 7, otherwise hit.
-		*/
-		if (playersHand[0].getRank() == Rank::SEVEN) {
-			return "SPLIT";
-		}
-
-		/*
-		* A pair of 6’s splits against dealer 2 through 6, otherwise hit.
-		*/
-
-		/*
-		* A pair of 5’s doubles against dealer 2 through 9, otherwise hit.
-		*/
-		// double 5s should just be treated as a hard 10, defer
-
-		/*
-		* A pair of 4’s splits against dealer 5 and 6, otherwise hit.
-		*/
-
-		/*
-		* A pair of 3’s splits against dealer 2 through 7, otherwise hit.
-		*/
-
-		/*
-		* A pair of 2’s splits against dealer 2 through 7, otherwise hit.
-		*/
+	if (playerHasBlackjack()) {
+		return "BLACKJACK";
 	}
 
+	/*
+	* TODO: implement 
+	*/
 
-	return string();
+	// Check if splitting is an option (both cards are the same rank).
+	if (playersHand.size() == 2 && playersHand[0].getRank() == playersHand[1].getRank()) {
+		Rank rank = playersHand[0].getRank();
+
+		// Always split aces and eights
+		if (rank == Rank::ACE || rank == Rank::EIGHT) {
+			return "SPLIT";
+		}
+
+		// Never split tens
+
+		// A pair of 9’s splits against dealer 2 through 9, except for 7; otherwise, stand
+		if (rank == Rank::NINE && dealerUpCard != Rank::SEVEN && dealerUpCard >= Rank::TWO && dealerUpCard <= Rank::NINE) {
+			return "SPLIT";
+		}
+
+		// A pair of 7’s splits against dealer 2 through 7; otherwise, hit
+		if (rank == Rank::SEVEN && dealerUpCard >= Rank::TWO && dealerUpCard <= Rank::SEVEN) {
+			return "SPLIT";
+		}
+
+		// A pair of 6’s splits against dealer 2 through 6; otherwise, hit
+		if (rank == Rank::SIX && dealerUpCard >= Rank::TWO && dealerUpCard <= Rank::SIX) {
+			return "SPLIT";
+		}
+
+		// A pair of 5’s doubles against dealer 2 through 9; otherwise, hit
+
+		// A pair of 4’s splits against dealer 5 and 6; otherwise, hit
+		if (rank == Rank::FOUR && (dealerUpCard == Rank::FIVE || dealerUpCard == Rank::SIX)) {
+			return "SPLIT";
+		}
+
+		// A pair of 3’s splits against dealer 2 through 7; otherwise, hit
+		if (rank == Rank::THREE && dealerUpCard >= Rank::TWO && dealerUpCard <= Rank::SEVEN) {
+			return "SPLIT";
+		}
+
+		// A pair of 2’s splits against dealer 2 through 7; otherwise, hit
+		if (rank == Rank::TWO && dealerUpCard >= Rank::TWO && dealerUpCard <= Rank::SEVEN) {
+			return "SPLIT";
+		}
+	}
+
+	// Soft hands 
+	if (isSoftPlayerHand()) {
+		int softTotalExcludingAces = getSoftTotalExcludingAces();
+
+		// Soft 13 (A,2) && Soft 14 (A,3) doubles against dealer 5 through 6, otherwise hit.
+		if (softTotalExcludingAces == 2 || softTotalExcludingAces == 3) {
+			if (dealerUpCard == Rank::FIVE || dealerUpCard == Rank::SIX) {
+				return "DOUBLE IF ALLOWED, OTHERWISE HIT";
+			}
+			else {
+				return "HIT";
+			}
+		}
+
+		// Soft 15 (A,4) & Soft 16 (A,5) doubles against dealer 4 through 6, otherwise hit.
+		if (softTotalExcludingAces == 4 || softTotalExcludingAces == 5) {
+			if (dealerUpCard >= Rank::FOUR && dealerUpCard <= Rank::SIX) {
+				return "DOUBLE IF ALLOWED, OTHERWISE HIT";
+			}
+			else {
+				return "HIT";
+			}
+		}
+
+		// Soft 17 (A,6) doubles against dealer 3 through 6, otherwise hit.
+		if (softTotalExcludingAces == 6) {
+			if (dealerUpCard >= Rank::THREE && dealerUpCard <= Rank::SIX) {
+				return "DOUBLE IF ALLOWED, OTHERWISE HIT";
+			}
+			else {
+				return "HIT";
+			}
+		}
+
+		// Soft 18 (A,7) doubles against dealer 2 through 6, and hits against 9 through Ace, otherwise stand.
+		if (softTotalExcludingAces == 7) {
+
+			if (dealerUpCard >= Rank::TWO && dealerUpCard <= Rank::SIX) {
+				return "DOUBLE IF ALLOWED, OTHERWISE STAND";
+			}
+			else if (dealerUpCard == Rank::SEVEN || dealerUpCard == Rank::EIGHT) {
+				return "STAND";
+			}
+			else {
+				return "HIT";
+			}
+		}
+
+		// Soft 19 (A,8) doubles against dealer 6, otherwise stand.
+		if (softTotalExcludingAces == 8) {
+
+			if (dealerUpCard == Rank::SIX) {
+				return "DOUBLE IF ALLOWED, OTHERWISE STAND";
+			}
+			else {
+				return "STAND";
+			}
+		}
+
+		// Soft 20 (A, 9) always stands.
+		if (softTotalExcludingAces == 9) {
+			return "STAND";
+		}
+	}
+
+	// Hard hands
+	if (!isSoftPlayerHand()) // This 'if' is absolutely not necessary, just trying to compartmentalize
+	{
+		int playerTotal = computePlayerHandTotal();
+
+		//  17 and up always stands.
+		if (playerTotal >= 17) {
+			return "STAND";
+		}
+
+		//  16, 14, 15 and 16 stands against dealer 2 through 6, otherwise hit.
+		if (playerTotal == 13 || playerTotal == 14 || playerTotal == 15 || playerTotal == 16) {
+			if (dealerUpCard <= Rank::SIX) {
+				return "STAND";
+			}
+			else {
+				"HIT";
+			}
+		}
+
+		//  12 stands against dealer 4 through 6, otherwise hit.
+		if (playerTotal == 12) {
+			if (dealerUpCard >= Rank::FOUR && dealerUpCard <= Rank::SIX) {
+				return "STAND";
+			}
+			else {
+				return "HIT";
+			}
+		}
+
+		//  11 always doubles.
+		if (playerTotal == 11) {
+			return "DOUBLE IF ALLOWED, OTHERWISE HIT";
+		}
+
+		//  10 doubles against dealer 2 through 9 otherwise hit.
+		if (playerTotal == 10) {
+			if (dealerUpCard <= Rank::NINE) {
+				return "DOUBLE IF ALLOWED, OTHERWISE HIT";
+			}
+			else {
+				return "HIT";
+			}
+		}
+
+		//  9 doubles against dealer 3 through 6 otherwise hit.
+		if (playerTotal == 9) {
+			if (dealerUpCard >= Rank::THREE && dealerUpCard <= Rank::SIX) {
+				return "DOUBLE IF ALLOWED, OTHERWISE HIT";
+			}
+			else {
+				return "HIT";
+			}
+		}
+
+		//  8 always hits.
+		if (playerTotal <= 8) {
+			return "HIT";
+		}
+
+	}
+
+	return "DECISION NOT IMPLEMENTED YET";
+}
+
+std::string Processor::getHandTotalDisplay(const Person person)
+{
+	std::vector<Card>& hand = (person == Person::DEALER) ? dealersHand : playersHand;
+
+	int softTotal = 0;  // Total counting Aces as 11
+	int hardTotal = 0;  // Total counting Aces as 1
+	int aceCount = 0;   // Number of Aces in hand
+
+	for (const auto& card : hand) {
+		Rank rank = card.getRank();
+		if (rank == Rank::ACE) {
+			aceCount++;
+			softTotal += 11;  // Count each Ace as 11 for soft total
+			hardTotal += 1;   // Count each Ace as 1 for hard total
+		}
+		else {
+			// No need to add 1 anymore since enum values start at 1 for ACE
+			int cardValue = (rank >= Rank::TEN) ? 10 : static_cast<int>(rank);
+			softTotal += cardValue;
+			hardTotal += cardValue;
+		}
+	}
+
+	// If there are no Aces, or if counting Aces as 11 would bust, return hard total
+	if (aceCount == 0 || softTotal > 21) {
+		return std::to_string(hardTotal);
+	}
+	else {
+		// If counting Aces as 11 doesn't bust, return soft total and hard total
+		return std::to_string(hardTotal) + "/" + std::to_string(softTotal);
+	}
+}
+
+
+bool Processor::isSoftPlayerHand() const {
+	int sum = 0;
+	bool hasAce = false;
+	for (const auto& card : playersHand) {
+		Rank rank = card.getRank();
+		if (rank == Rank::ACE) {
+			hasAce = true; // Found an Ace
+			sum += 11; // Optimistically count Ace as 11
+		}
+		else {
+			// Add the value of the card to the sum
+			sum += (rank >= Rank::TEN) ? 10 : static_cast<int>(rank);
+		}
+	}
+	// If the total is over 21 and there's an Ace in the hand, count the Ace as 1 instead
+	if (sum > 21 && hasAce) {
+		sum -= 10; // Adjusting Ace value from 11 to 1
+	}
+	// A soft hand contains an Ace counted as 11 without busting
+	return hasAce && sum <= 21;
 }

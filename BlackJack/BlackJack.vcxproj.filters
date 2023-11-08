@@ -30,13 +30,13 @@
     </Filter>
   </ItemGroup>
   <ItemGroup>
-    <ClCompile Include="processor.cpp">
-      <Filter>Source Files\Process</Filter>
-    </ClCompile>
     <ClCompile Include="main.cpp">
       <Filter>Source Files\Process</Filter>
     </ClCompile>
     <ClCompile Include="card.cpp">
+      <Filter>Source Files\Objects</Filter>
+    </ClCompile>
+    <ClCompile Include="processor.cpp">
       <Filter>Source Files\Objects</Filter>
     </ClCompile>
   </ItemGroup>

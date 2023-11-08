@@ -78,7 +78,14 @@ int main(int argc, char** argv) {
         QString actionQString = QString::fromStdString(actionString);
         actionTextBox->setText(actionQString);
 
-        // Update the content of the player's and dealer's labels
+        // Update the content of the player's and dealer's labels with dynamic totals
+        QString playersTotalString = QString::fromStdString(processor.getHandTotalDisplay(Person::PLAYER));
+        QString dealersTotalString = QString::fromStdString(processor.getHandTotalDisplay(Person::DEALER));
+
+        playersLabel->setText("Player's Hand: (" + playersTotalString + ")");
+        dealersLabel->setText("Dealer's Hand: (" + dealersTotalString + ")");
+
+        // Update the content of the player's and dealer's scroll areas
         playersHand->setText(QString::fromStdString(processor.getPlayersCardsStr()));
         dealersHand->setText(QString::fromStdString(processor.getDealersCardsStr()));
 
@@ -86,9 +93,9 @@ int main(int argc, char** argv) {
         Mat playerMat = processor.getsPlayersImg();
         Mat dealerMat = processor.getsDealersImg();
 
-        if (!playerMat.empty()) {
-            cv::cvtColor(playerMat, playerMat, cv::COLOR_GRAY2BGR);
-            cv::cvtColor(dealerMat, dealerMat, cv::COLOR_GRAY2BGR);
+        if (!playerMat.empty() && !dealerMat.empty()) {
+            cv::cvtColor(playerMat, playerMat, cv::COLOR_BGR2RGB);
+            cv::cvtColor(dealerMat, dealerMat, cv::COLOR_BGR2RGB);
 
             QImage qPlayerImage(playerMat.data, playerMat.cols, playerMat.rows, playerMat.step, QImage::Format_RGB888);
             QImage qDealerImage(dealerMat.data, dealerMat.cols, dealerMat.rows, dealerMat.step, QImage::Format_RGB888);
@@ -100,8 +107,7 @@ int main(int argc, char** argv) {
             QPixmap pixmapDealer = QPixmap::fromImage(qDealerImage);
             dealerImgLabel->setPixmap(pixmapDealer);
         }
-        });
-    updateTimer->start(1000); // Update every 1000 milliseconds (1 second)
+        });    updateTimer->start(1000); // Update every 1000 milliseconds (1 second)
 
     QPushButton* begin = new QPushButton("Start Processing", &mainWidget);
     QObject::connect(begin, &QPushButton::clicked, [&processor]() {

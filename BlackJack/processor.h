@@ -36,6 +36,10 @@ private:
 
 	void printCardsOnTable();
 	bool matchLocExistsInList(const std::vector<Card>& cardsVector, const cv::Point& matchLoc);
+	bool isTenValueCard(const Rank& rank) const;
+	int getSoftTotalExcludingAces() const;
+	int computePlayerHandTotal() const;
+	bool playerHasBlackjack() const;
 
 public:
 	Processor();
@@ -46,10 +50,13 @@ public:
 	Mat getsPlayersImg() const;
 	Mat getsDealersImg() const;
 	std::string getActionStr() const;
+	std::string getHandTotalDisplay(const Person person);
 
 	void setPlayersImg(Mat img);
 	void setDealersImg(Mat img);
 
 	void highlightTemplateMatch(cv::Mat* img, Person person, int frameNum);
 	void clearCards();
+
+	bool isSoftPlayerHand() const;
 };
