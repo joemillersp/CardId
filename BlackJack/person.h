@@ -4,5 +4,5 @@ enum class Person {
 	UNKNOWN,
 	DEALER,
 	PLAYER,
-	OTHER, // (everyone else)
+	TABLE, // (everyone else)
 };

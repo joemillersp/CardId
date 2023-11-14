@@ -28,6 +28,9 @@
     <Filter Include="Header Files\Enum">
       <UniqueIdentifier>{29fdf28b-3cef-443f-b409-f88565ad2d1c}</UniqueIdentifier>
     </Filter>
+    <Filter Include="Header Files\Strategies">
+      <UniqueIdentifier>{6ee45a3a-bdf0-4952-a3a1-9287157fbf75}</UniqueIdentifier>
+    </Filter>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="main.cpp">
@@ -39,11 +42,6 @@
     <ClCompile Include="processor.cpp">
       <Filter>Source Files\Objects</Filter>
     </ClCompile>
-  </ItemGroup>
-  <ItemGroup>
-    <Image Include="occupied_seat.png">
-      <Filter>Resource Files</Filter>
-    </Image>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="processor.h">
@@ -60,6 +58,15 @@
     </ClInclude>
     <ClInclude Include="person.h">
       <Filter>Header Files\Enum</Filter>
+    </ClInclude>
+    <ClInclude Include="dealerColumns.h">
+      <Filter>Header Files\Enum</Filter>
+    </ClInclude>
+    <ClInclude Include="playerRows.h">
+      <Filter>Header Files\Enum</Filter>
+    </ClInclude>
+    <ClInclude Include="strategies.h">
+      <Filter>Header Files\Strategies</Filter>
     </ClInclude>
   </ItemGroup>
   <ItemGroup>

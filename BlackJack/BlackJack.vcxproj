@@ -154,12 +154,12 @@
     <ClCompile Include="processor.cpp" />
   </ItemGroup>
   <ItemGroup>
-    <Image Include="occupied_seat.png" />
-  </ItemGroup>
-  <ItemGroup>
     <ClInclude Include="card.h" />
+    <ClInclude Include="dealerColumns.h" />
+    <ClInclude Include="playerRows.h" />
     <ClInclude Include="person.h" />
     <ClInclude Include="rank.h" />
+    <ClInclude Include="strategies.h" />
     <ClInclude Include="suit.h" />
     <ClInclude Include="processor.h" />
   </ItemGroup>

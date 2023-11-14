@@ -2,11 +2,11 @@
 
 
 // Default Constructor
-Processor::Processor() {}
+Processor::Processor() {};
 
 void Processor::printCardsOnTable() {
-	cout << "Dealers Hand" << dealersHand.size() << endl;
-	cout << "Players Hand" << playersHand.size() << endl << endl;
+	std::cout << "Dealers Hand" << dealersHand.size() << std::endl;
+	std::cout << "Players Hand" << playersHand.size() << std::endl << std::endl;
 
 	//for (const auto& card : cardsOnTable) {
 	//	std::cout << "UUID: " << boost::uuids::to_string(card.getId())
@@ -115,12 +115,12 @@ bool Processor::isTenValueCard(const Rank& rank) const
 	return rank == Rank::TEN || rank == Rank::JACK || rank == Rank::QUEEN || rank == Rank::KING;
 }
 
-void Processor::setPlayersImg(Mat p)
+void Processor::setPlayersImg(cv::Mat p)
 {
 	playersImg = p;
 }
 
-void Processor::setDealersImg(Mat d)
+void Processor::setDealersImg(cv::Mat d)
 {
 	dealersImg = d;
 }
@@ -133,17 +133,38 @@ void Processor::highlightTemplateMatch(cv::Mat* img, Person person, int frameNum
 		return;
 	}
 
+	cv::Mat clubs = cv::imread("cards/_Clubs.png", cv::IMREAD_GRAYSCALE);
+	cv::Mat diamonds = cv::imread("cards/_Diamonds.png", cv::IMREAD_GRAYSCALE);
+	cv::Mat hearts = cv::imread("cards/_Hearts.png", cv::IMREAD_GRAYSCALE);
+	cv::Mat spades = cv::imread("cards/_Spades.png", cv::IMREAD_GRAYSCALE);
+
+	//cv::Mat clubs90;
+	//cv::rotate(clubs, clubs90, cv::ROTATE_90_CLOCKWISE);
+	//cv::Mat diamonds90;
+	//cv::rotate(diamonds, diamonds90, cv::ROTATE_90_CLOCKWISE);
+	//cv::Mat hearts90;
+	//cv::rotate(hearts, hearts90, cv::ROTATE_90_CLOCKWISE);
+	//cv::Mat spades90;
+	//cv::rotate(spades, spades90, cv::ROTATE_90_CLOCKWISE);
+
 	std::vector<std::pair<cv::Mat, std::string>> templates = {
-{cv::imread("cards/_Clubs.png", cv::IMREAD_GRAYSCALE), "Clubs"},
-{cv::imread("cards/_Diamonds.png", cv::IMREAD_GRAYSCALE), "Diamonds"},
-{cv::imread("cards/_Hearts.png", cv::IMREAD_GRAYSCALE), "Hearts"},
-{cv::imread("cards/_Spades.png", cv::IMREAD_GRAYSCALE), "Spades"},
+		{clubs, "Clubs"},
+		{diamonds, "Diamonds"},
+		{hearts, "Hearts"},
+		{spades, "Spades"},
+		//{clubs90, "Clubs90"},
+		//{diamonds90, "Diamonds90"},
+		//{hearts90, "Hearts90"},
+		//{spades90, "Spades90"},
 	};
 
-	for (auto& templ : templates) {
+	// Determine which hand we're dealing with based on the person
+	std::vector<Card>& handRef = (person == Person::DEALER) ? dealersHand :
+		(person == Person::PLAYER) ? playersHand : tableCards;
 
-		Mat* temp = &templ.first;
-		string* fileName = &templ.second;
+	for (auto& templ : templates) {
+		cv::Mat* temp = &templ.first;
+		std::string* fileName = &templ.second;
 
 		// Create a copy of the original image so we can annotate displayed image
 		cv::Mat pureImage = img->clone();
@@ -154,53 +175,53 @@ void Processor::highlightTemplateMatch(cv::Mat* img, Person person, int frameNum
 		double minVal, maxVal;
 		cv::Point minLoc, maxLoc;
 		double threshold = .85;
-		std::ostringstream oss;
-
+		bool rankFound = false;
 
 		cv::matchTemplate(*img, *temp, result, match_method);
-
 
 		while (true) {
 			cv::minMaxLoc(result, &minVal, &maxVal, &minLoc, &maxLoc);
 
-			if (maxVal < threshold) {
-				break;
-			}
+			if (maxVal >= threshold) {
 
-			cv::Point matchLoc = maxLoc;
+				cv::Point matchLoc = maxLoc;
 
-			cv::Point adjustedTopLeft2(matchLoc.x - 15, matchLoc.y - 30);
-			cv::Point adjustedBottomRight2(matchLoc.x + temp->cols - 5, matchLoc.y + temp->rows - 30);
-			cv::Rect roiRect(adjustedTopLeft2, adjustedBottomRight2);
-			cv::Mat rankImage = (*img)(roiRect);  // Use the original (non-annotated) image for extraction
+				cv::Point adjustedTopLeft2(matchLoc.x - 15, matchLoc.y - 30);
+				cv::Point adjustedBottomRight2(matchLoc.x + temp->cols - 5, matchLoc.y + temp->rows - 30);
+				cv::Rect roiRect(adjustedTopLeft2, adjustedBottomRight2);
+				cv::Mat rankImage = (*img)(roiRect);  // Use the original (non-annotated) image for extraction
 
-			if (!matchLocExistsInList((person == Person::DEALER ? dealersHand : playersHand), matchLoc)) {
-				Card card(*fileName, matchLoc);
-				card.setRank(rankImage);
-				std::cout << "New match found for: " << card.getRankStr() << " of " << card.getSuitStr() << " with ID of: " << boost::uuids::to_string(card.getId()) << endl << endl;
-				(person == Person::DEALER ? dealersHand : playersHand).push_back(card);
+				std::vector<Card> hand;
 
-				if (person == Person::PLAYER) {
-					imwrite("data/__rankImage_" + to_string(frameNum) + ".png", rankImage);
+				if (!matchLocExistsInList(handRef, matchLoc)) {
+					std::cout << "FILENAME of new card: " << *fileName << std::endl;
+					Card card(*fileName, matchLoc);
+					card.setRank(rankImage);
+					std::cout << "New match found for: " << card.getRankStr() << " of " << card.getSuitStr()
+						<< " with ID of: " << boost::uuids::to_string(card.getId()) << std::endl << std::endl;
+					handRef.push_back(card);
+
+					cv::rectangle(pureImage, matchLoc, cv::Point(matchLoc.x + temp->cols, matchLoc.y + temp->rows), cv::Scalar(0, 255, 0), 2, 8, 0);
+
+					// Create precision strnig
+					oss.str("");
+					oss.clear();
+					oss << std::fixed << std::setprecision(2) << maxVal;
+					std::string matchValueStr = oss.str();
+
+					oss.str("");
+					oss.clear();
+					oss << card.getRankStr() << " of " << fileName->c_str() << " (" << matchValueStr << ")";
+					cv::putText(pureImage, oss.str(), cv::Point(matchLoc.x, matchLoc.y - 10), cv::FONT_HERSHEY_SIMPLEX, 1, cv::Scalar(0, 0, 255), .5, 8, false);
 				}
 
-				cv::rectangle(pureImage, matchLoc, cv::Point(matchLoc.x + temp->cols, matchLoc.y + temp->rows), cv::Scalar(0, 255, 0), 2, 8, 0);
-
-				// Create precision strnig
-				oss.str("");
-				oss.clear();
-				oss << std::fixed << std::setprecision(2) << maxVal;
-				string matchValueStr = oss.str();
-
-				oss.str("");
-				oss.clear();
-				oss << card.getRankStr() << " of " << fileName->c_str() << " (" << matchValueStr << ")";
-				cv::putText(pureImage, oss.str(), cv::Point(matchLoc.x, matchLoc.y - 10), cv::FONT_HERSHEY_SIMPLEX, 1, cv::Scalar(0, 0, 255), .5, 8, false);
+				// Create supression radius to avoid duplicate matches
+				int suppression_radius = std::max(temp->cols, temp->rows);
+				cv::rectangle(result, cv::Point(matchLoc.x - suppression_radius / 2, matchLoc.y - suppression_radius / 2), cv::Point(matchLoc.x + temp->cols + suppression_radius / 2, matchLoc.y + temp->rows + suppression_radius / 2), cv::Scalar(0), -1);
 			}
-
-			// Create supression radius to avoid duplicate matches
-			int suppression_radius = std::max(temp->cols, temp->rows);
-			cv::rectangle(result, cv::Point(matchLoc.x - suppression_radius / 2, matchLoc.y - suppression_radius / 2), cv::Point(matchLoc.x + temp->cols + suppression_radius / 2, matchLoc.y + temp->rows + suppression_radius / 2), cv::Scalar(0), -1);
+			else {
+				break;  // No match at or above threshold
+			}
 		}
 
 		// Copy the pureImage back to the pointer img so that the caller sees the updates
@@ -208,13 +229,24 @@ void Processor::highlightTemplateMatch(cv::Mat* img, Person person, int frameNum
 	}
 }
 
-void Processor::clearCards()
+void Processor::clearHands()
 {
 	dealersHand.clear();
 	playersHand.clear();
 }
 
-void Processor::captureAndDisplayTable()
+void Processor::startShoeCount()
+{
+	dealersHand.clear();
+	playersHand.clear();
+	tableCards.clear();
+}
+
+void Processor::stopProcess()
+{
+}
+
+void Processor::execute()
 {
 	// Initialization and setup
 	Gdiplus::GdiplusStartupInput gdiplusStartupInput;
@@ -222,7 +254,6 @@ void Processor::captureAndDisplayTable()
 	Gdiplus::GdiplusStartup(&gdiplusToken, &gdiplusStartupInput, NULL);
 	int frame_number = 0;
 	cv::Rect roiTable, roiDealer, roiPlayer, roiBlackout;
-	std::ostringstream oss;
 
 	while (true) {
 		// Find dimensions of the second monitor
@@ -288,33 +319,25 @@ void Processor::captureAndDisplayTable()
 			cv::destroyWindow("Select PLAYER'S Area of Interest");  // Close the window after selection
 
 			// This is for the portion that displays the players hand redundantly above the dealers box
-				//roiBlackout = cv::selectROI("Select BLACKOUT Area of Interest", table);
-				//cv::destroyWindow("Select BLACKOUT Area of Interest");  // Close the window after selection
+			roiBlackout = cv::selectROI("Select BLACKOUT Area of Interest", table);
+			cv::destroyWindow("Select BLACKOUT Area of Interest");  // Close the window after selection
 		}
-		dealer = table(roiDealer);
-		player = table(roiPlayer);
+		dealer = table(roiDealer).clone();
+		player = table(roiPlayer).clone();
 
-
+		/*
+		* Temporary solution to getting full count while also being able to clear cards, just collect everything for table (except black out zone)
+		*/
 		// Black out regions on the table to avoid counting multiples
 		//table(roiDealer).setTo(cv::Scalar(0, 0, 0));
 		//table(roiPlayer).setTo(cv::Scalar(0, 0, 0));
-		//table(roiBlackout).setTo(cv::Scalar(0, 0, 0));
+		table(roiBlackout).setTo(cv::Scalar(0, 0, 0));
 
-		//oss.str("");  // Clear the contents
-		//oss.clear();  // Clear any error flags
-		//oss << "data/img_" << frame_number << ".png";
-		//imwrite(oss.str(), table);
 
 		//IMAGE PROCESSING
 
-
-		/*
-		* Very important portion when integrating counting logic but not needed while implementing basic strategy recs.
-		*
-		*
-		//highlightTemplateMatch(&table);
-		//cv::imshow("Table Screenshot", table);
-		*/
+		highlightTemplateMatch(&table, Person::TABLE, frame_number);
+		cv::imshow("Table Screenshot", table);
 
 		highlightTemplateMatch(&player, Person::PLAYER, frame_number);
 		//cv::imshow("Player Screenshot", player);
@@ -339,8 +362,9 @@ void Processor::captureAndDisplayTable()
 
 std::string Processor::getPlayersCardsStr()
 {
-	std::ostringstream oss;
-	oss << endl;
+	oss.str("");
+	oss.clear();
+	oss << std::endl;
 	for (const auto& card : playersHand) {
 		oss << card.getRankStr() << " of " << card.getSuitStr() << " (" << boost::uuids::to_string(card.getId()).substr(0, 4) << ")"
 			<< std::endl;
@@ -350,8 +374,9 @@ std::string Processor::getPlayersCardsStr()
 
 std::string Processor::getDealersCardsStr()
 {
-	std::ostringstream oss;
-	oss << endl;
+	oss.str("");
+	oss.clear();
+	oss << std::endl;
 	for (const auto& card : dealersHand) {
 		oss << card.getRankStr() << " of " << card.getSuitStr() << " (" << boost::uuids::to_string(card.getId()).substr(0, 4) << ")"
 			<< std::endl;
@@ -359,12 +384,12 @@ std::string Processor::getDealersCardsStr()
 	return oss.str();
 }
 
-Mat Processor::getsPlayersImg() const
+cv::Mat Processor::getsPlayersImg() const
 {
 	return playersImg;
 }
 
-Mat Processor::getsDealersImg() const
+cv::Mat Processor::getsDealersImg() const
 {
 	return dealersImg;
 }
@@ -382,9 +407,15 @@ std::string Processor::getActionStr() const {
 		return "BLACKJACK";
 	}
 
-	/*
-	* TODO: implement 
-	*/
+	int playerTotal = computePlayerHandTotal();
+
+	// Surrender if applicable
+	if (playerTotal == 16 && (dealerUpCard == Rank::NINE && isTenValueCard(dealerUpCard) || dealerUpCard == Rank::ACE)) {
+		return "SURRENDER (Hit if cannot)";
+	}
+	if (playerTotal == 15 && isTenValueCard(dealerUpCard)) {
+		return "SURRENDER (Hit if cannot)";
+	}
 
 	// Check if splitting is an option (both cards are the same rank).
 	if (playersHand.size() == 2 && playersHand[0].getRank() == playersHand[1].getRank()) {
@@ -416,17 +447,27 @@ std::string Processor::getActionStr() const {
 
 		// A pair of 4’s splits against dealer 5 and 6; otherwise, hit
 		if (rank == Rank::FOUR && (dealerUpCard == Rank::FIVE || dealerUpCard == Rank::SIX)) {
-			return "SPLIT";
+			return "SPLIT only if 'DAS' is offered (hit otherwise)";
 		}
 
 		// A pair of 3’s splits against dealer 2 through 7; otherwise, hit
-		if (rank == Rank::THREE && dealerUpCard >= Rank::TWO && dealerUpCard <= Rank::SEVEN) {
-			return "SPLIT";
+		if (rank == Rank::THREE) {
+			if (dealerUpCard >= Rank::FOUR && dealerUpCard <= Rank::SEVEN) {
+				return "SPLIT";
+			}
+			else if (dealerUpCard == Rank::TWO || dealerUpCard == Rank::THREE) {
+				return "SPLIT only if 'DAS' is offered (hit otherwise)";
+			}
 		}
 
 		// A pair of 2’s splits against dealer 2 through 7; otherwise, hit
-		if (rank == Rank::TWO && dealerUpCard >= Rank::TWO && dealerUpCard <= Rank::SEVEN) {
-			return "SPLIT";
+		if (rank == Rank::TWO) {
+			if (dealerUpCard >= Rank::FOUR && dealerUpCard <= Rank::SEVEN) {
+				return "SPLIT";
+			}
+			else if (dealerUpCard == Rank::TWO || dealerUpCard == Rank::THREE) {
+				return "SPLIT only if 'DAS' is offered (hit otherwise)";
+			}
 		}
 	}
 
@@ -436,60 +477,38 @@ std::string Processor::getActionStr() const {
 
 		// Soft 13 (A,2) && Soft 14 (A,3) doubles against dealer 5 through 6, otherwise hit.
 		if (softTotalExcludingAces == 2 || softTotalExcludingAces == 3) {
-			if (dealerUpCard == Rank::FIVE || dealerUpCard == Rank::SIX) {
-				return "DOUBLE IF ALLOWED, OTHERWISE HIT";
-			}
-			else {
-				return "HIT";
-			}
+			if (dealerUpCard == Rank::FIVE || dealerUpCard == Rank::SIX) { return "DOUBLE IF ALLOWED, OTHERWISE HIT"; }
+			else { return "HIT"; }
 		}
 
 		// Soft 15 (A,4) & Soft 16 (A,5) doubles against dealer 4 through 6, otherwise hit.
 		if (softTotalExcludingAces == 4 || softTotalExcludingAces == 5) {
-			if (dealerUpCard >= Rank::FOUR && dealerUpCard <= Rank::SIX) {
-				return "DOUBLE IF ALLOWED, OTHERWISE HIT";
-			}
-			else {
-				return "HIT";
-			}
+			if (dealerUpCard >= Rank::FOUR && dealerUpCard <= Rank::SIX) { return "DOUBLE IF ALLOWED, OTHERWISE HIT"; }
+			else { return "HIT"; }
 		}
 
 		// Soft 17 (A,6) doubles against dealer 3 through 6, otherwise hit.
 		if (softTotalExcludingAces == 6) {
-			if (dealerUpCard >= Rank::THREE && dealerUpCard <= Rank::SIX) {
-				return "DOUBLE IF ALLOWED, OTHERWISE HIT";
-			}
-			else {
-				return "HIT";
-			}
+			if (dealerUpCard >= Rank::THREE && dealerUpCard <= Rank::SIX) { return "DOUBLE IF ALLOWED, OTHERWISE HIT"; }
+			else { return "HIT"; }
 		}
 
 		// Soft 18 (A,7) doubles against dealer 2 through 6, and hits against 9 through Ace, otherwise stand.
 		if (softTotalExcludingAces == 7) {
 
-			if (dealerUpCard >= Rank::TWO && dealerUpCard <= Rank::SIX) {
-				return "DOUBLE IF ALLOWED, OTHERWISE STAND";
-			}
-			else if (dealerUpCard == Rank::SEVEN || dealerUpCard == Rank::EIGHT) {
-				return "STAND";
-			}
-			else {
-				return "HIT";
-			}
+			if (dealerUpCard >= Rank::TWO && dealerUpCard <= Rank::SIX) { return "DOUBLE IF ALLOWED, OTHERWISE STAND"; }
+			else if (dealerUpCard == Rank::SEVEN || dealerUpCard == Rank::EIGHT) { return "STAND"; }
+			else { return "HIT"; }
 		}
 
 		// Soft 19 (A,8) doubles against dealer 6, otherwise stand.
 		if (softTotalExcludingAces == 8) {
 
-			if (dealerUpCard == Rank::SIX) {
-				return "DOUBLE IF ALLOWED, OTHERWISE STAND";
-			}
-			else {
-				return "STAND";
-			}
+			if (dealerUpCard == Rank::SIX) { return "DOUBLE IF ALLOWED, OTHERWISE STAND"; }
+			else { return "STAND"; }
 		}
 
-		// Soft 20 (A, 9) always stands.
+		// Soft 20 (A,9) always stands.
 		if (softTotalExcludingAces == 9) {
 			return "STAND";
 		}
@@ -498,8 +517,6 @@ std::string Processor::getActionStr() const {
 	// Hard hands
 	if (!isSoftPlayerHand()) // This 'if' is absolutely not necessary, just trying to compartmentalize
 	{
-		int playerTotal = computePlayerHandTotal();
-
 		//  17 and up always stands.
 		if (playerTotal >= 17) {
 			return "STAND";
@@ -507,22 +524,14 @@ std::string Processor::getActionStr() const {
 
 		//  16, 14, 15 and 16 stands against dealer 2 through 6, otherwise hit.
 		if (playerTotal == 13 || playerTotal == 14 || playerTotal == 15 || playerTotal == 16) {
-			if (dealerUpCard <= Rank::SIX) {
-				return "STAND";
-			}
-			else {
-				"HIT";
-			}
+			if (dealerUpCard <= Rank::SIX) { return "STAND"; }
+			else { "HIT"; }
 		}
 
 		//  12 stands against dealer 4 through 6, otherwise hit.
 		if (playerTotal == 12) {
-			if (dealerUpCard >= Rank::FOUR && dealerUpCard <= Rank::SIX) {
-				return "STAND";
-			}
-			else {
-				return "HIT";
-			}
+			if (dealerUpCard >= Rank::FOUR && dealerUpCard <= Rank::SIX) { return "STAND"; }
+			else { return "HIT"; }
 		}
 
 		//  11 always doubles.
@@ -532,29 +541,18 @@ std::string Processor::getActionStr() const {
 
 		//  10 doubles against dealer 2 through 9 otherwise hit.
 		if (playerTotal == 10) {
-			if (dealerUpCard <= Rank::NINE) {
-				return "DOUBLE IF ALLOWED, OTHERWISE HIT";
-			}
-			else {
-				return "HIT";
-			}
+			if (dealerUpCard <= Rank::NINE) { return "DOUBLE IF ALLOWED, OTHERWISE HIT"; }
+			else { return "HIT"; }
 		}
 
 		//  9 doubles against dealer 3 through 6 otherwise hit.
 		if (playerTotal == 9) {
-			if (dealerUpCard >= Rank::THREE && dealerUpCard <= Rank::SIX) {
-				return "DOUBLE IF ALLOWED, OTHERWISE HIT";
-			}
-			else {
-				return "HIT";
-			}
+			if (dealerUpCard >= Rank::THREE && dealerUpCard <= Rank::SIX) { return "DOUBLE IF ALLOWED, OTHERWISE HIT"; }
+			else { return "HIT"; }
 		}
 
 		//  8 always hits.
-		if (playerTotal <= 8) {
-			return "HIT";
-		}
-
+		if (playerTotal <= 8) { return "HIT"; }
 	}
 
 	return "DECISION NOT IMPLEMENTED YET";
@@ -591,6 +589,95 @@ std::string Processor::getHandTotalDisplay(const Person person)
 		// If counting Aces as 11 doesn't bust, return soft total and hard total
 		return std::to_string(hardTotal) + "/" + std::to_string(softTotal);
 	}
+}
+
+std::string Processor::getCountData()
+{
+	if (tableCards.size() > 0) {
+		oss.str("");
+		oss.clear();
+		double percentage = (static_cast<double>(tableCards.size()) / 312) * 100;
+		oss << tableCards.size() << " / 312 ( " << percentage << "%)";
+		return oss.str();
+	}
+	else {
+		return "No cards read yet";
+	}
+}
+
+double Processor::getHalvesCount()
+{
+	double result = 0;
+	for (Card& card : tableCards) {
+		switch (card.getRank()) {
+
+			// Positives
+		case Rank::TWO:  result += 0.5; break;
+		case Rank::THREE:  result += 1.0; break;
+		case Rank::FOUR:  result += 1.0; break;
+		case Rank::FIVE:  result += 1.5; break;
+		case Rank::SIX:  result += 1; break;
+		case Rank::SEVEN:  result += 0.5; break;
+
+			// Neutral 8
+		case Rank::EIGHT:  result += 0.0; break;
+
+			// Negatives
+		case Rank::NINE:  result -= 0.5; break;
+		case Rank::TEN:  result -= 1; break;
+		case Rank::JACK:  result -= 1; break;
+		case Rank::QUEEN:  result -= 1; break;
+		case Rank::KING:  result -= 1; break;
+		case Rank::ACE:  result -= 1; break;
+		}
+	}
+	return result;
+}
+
+std::string Processor::getHalvesCountStr()
+{
+	double halvesCount = getHalvesCount();
+	return std::to_string(halvesCount);
+}
+
+std::string Processor::getHalvesTrueCountStr() {
+	double decksRemaining = (312.0 - tableCards.size()) / 52.0;
+	return std::to_string(getHalvesCount() / decksRemaining);
+}
+
+std::string Processor::getOverallCardsStr()
+{
+	oss.str("");
+	oss.clear();
+	std::string name = std::string();
+	for (Card& card : tableCards) {
+		name = generateCardShortHandName(card);
+		oss << name << ", ";
+	}
+
+	return oss.str();
+}
+
+std::string Processor::generateCardShortHandName(const Card& card) {
+	std::string rank;
+	std::string suit;
+
+	switch (card.getRank()) {
+	case Rank::ACE:  rank = "A-"; break;
+	case Rank::JACK: rank = "J-"; break;
+	case Rank::QUEEN: rank = "Q-"; break;
+	case Rank::KING: rank = "K-"; break;
+	default: rank = std::to_string(static_cast<int>(card.getRank())) + "-";
+	}
+
+	switch (card.getSuit()) {
+	case Suit::Hearts:   suit = "Hearts"; break;
+	case Suit::Diamonds: suit = "Diamonds"; break;
+	case Suit::Clubs:    suit = "Clubs"; break;
+	case Suit::Spades:   suit = "Spades"; break;
+	}
+
+	return rank + suit;
 }
 
 

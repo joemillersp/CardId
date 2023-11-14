@@ -2,37 +2,29 @@
 
 // Standard Library includes
 #include <iostream>
-#include <tchar.h>
-#include <thread>
 #include <vector>
-
-// Windows-specific includes
+#include <thread>
 #include <Windows.h>
 #include <gdiplus.h>
-
-// External library includes
-#include <leptonica/allheaders.h>
+#pragma comment(lib, "gdiplus.lib")
 #include <opencv2/opencv.hpp>
 #include <opencv2/text/ocr.hpp>
 #include <tesseract/baseapi.h>
-
-// Local project includes
 #include "card.h"
 #include "person.h"
 
-// Linking directives
-#pragma comment(lib, "gdiplus.lib")
-
-using namespace cv;
-using namespace std;
 
 class Processor {
-
 private:
 	std::vector<Card> dealersHand;
 	std::vector<Card> playersHand;
-	Mat playersImg;
-	Mat dealersImg;
+	std::vector<Card> tableCards;
+
+	cv::Mat playersImg;
+	cv::Mat dealersImg;
+
+	std::ostringstream oss;
+	std::string generateCardShortHandName(const Card& card);
 
 	void printCardsOnTable();
 	bool matchLocExistsInList(const std::vector<Card>& cardsVector, const cv::Point& matchLoc);
@@ -40,23 +32,33 @@ private:
 	int getSoftTotalExcludingAces() const;
 	int computePlayerHandTotal() const;
 	bool playerHasBlackjack() const;
+	void highlightTemplateMatch(cv::Mat* img, Person person, int frameNum);
 
 public:
 	Processor();
-	void captureAndDisplayTable();
+
+	void execute();
+
 	std::string getPlayersCardsStr();
 	std::string getDealersCardsStr();
-
-	Mat getsPlayersImg() const;
-	Mat getsDealersImg() const;
+	cv::Mat getsPlayersImg() const;
+	cv::Mat getsDealersImg() const;
 	std::string getActionStr() const;
 	std::string getHandTotalDisplay(const Person person);
+	std::string getCountData();
+	double getHalvesCount();
+	std::string getHalvesCountStr();
+	std::string getHalvesTrueCountStr();
 
-	void setPlayersImg(Mat img);
-	void setDealersImg(Mat img);
+	std::string getOverallCardsStr();
 
-	void highlightTemplateMatch(cv::Mat* img, Person person, int frameNum);
-	void clearCards();
+	void setPlayersImg(cv::Mat img);
+	void setDealersImg(cv::Mat img);
+
+	void clearHands();
+	void startShoeCount();
+
+	void stopProcess();
 
 	bool isSoftPlayerHand() const;
 };

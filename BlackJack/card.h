@@ -45,7 +45,6 @@ public:
 	// Getters (or accessors)
 	boost::uuids::uuid getId() const;
 
-	int getRankNumeric() const;
 	Rank getRank() const;
 	std::string getRankStr() const;
 
