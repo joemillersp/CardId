@@ -14,6 +14,7 @@
 #include <QLineEdit>  
 #include <QTabWidget>
 #include "uiFunctions.h"
+#include <QComboBox>
 
 using namespace cv;
 using namespace std;
@@ -31,13 +32,12 @@ int main(int argc, char** argv) {
 	QTabWidget* tabWidget = new QTabWidget(&mainWidget);
 	layout->addWidget(tabWidget);
 
+	/*
+	* MAIN TAB
+	*/
 	QWidget* mainTab = new QWidget();
 	QVBoxLayout* mainTabLayout = new QVBoxLayout(mainTab);
 	tabWidget->addTab(mainTab, "Main");
-
-	QWidget* settingsTab = new QWidget();
-	QVBoxLayout* settingsLayout = new QVBoxLayout(settingsTab);
-	tabWidget->addTab(settingsTab, "Settings");
 
 	QLabel* actionLabel = new QLabel("Action:", &mainWidget);
 	mainTabLayout->addWidget(actionLabel);
@@ -144,6 +144,73 @@ int main(int argc, char** argv) {
 		});
 	updateTimer->start(400);
 
+
+
+	/*
+	* SETTINGS TAB
+	*/
+	QWidget* settingsTab = new QWidget();
+	QVBoxLayout* settingsLayout = new QVBoxLayout(settingsTab);
+	tabWidget->addTab(settingsTab, "Settings");
+
+	// DAS Settings
+	QHBoxLayout* dasLayout = new QHBoxLayout();
+	QLabel* dasLabel = new QLabel("Select DAS:");
+	QComboBox* dasSelect = new QComboBox();
+	dasSelect->addItem("Double After Split Not Allowed");
+	dasSelect->addItem("Double After Split Allowed");
+	dasLayout->addWidget(dasLabel);
+	dasLayout->addWidget(dasSelect);
+	settingsLayout->addLayout(dasLayout);
+
+	QObject::connect(dasSelect, QOverload<int>::of(&QComboBox::currentIndexChanged),
+		[&](int index) {
+			processor.saveDas(index);
+		});
+
+	// Deck Size Settings
+	QHBoxLayout* deckLayout = new QHBoxLayout();
+	QLabel* deckLabel = new QLabel("Select Deck Size:");
+	QComboBox* deckSelect = new QComboBox();
+	deckSelect->addItem("416 (8 Decks)");
+	deckSelect->addItem("364 (7 Decks)");
+	deckSelect->addItem("312 (6 Decks)");
+	deckSelect->addItem("260 (5 Decks)");
+	deckSelect->addItem("208 (4 Decks)");
+	deckSelect->addItem("156 (3 Decks)");
+	deckSelect->addItem("104 (2 Decks)");
+	deckSelect->addItem("52 (1 Deck)");
+	deckLayout->addWidget(deckLabel);
+	deckLayout->addWidget(deckSelect);
+	settingsLayout->addLayout(deckLayout);
+
+	QObject::connect(deckSelect, QOverload<int>::of(&QComboBox::currentIndexChanged),
+		[&](int index) {
+			// Replace with appropriate function call
+		});
+
+	// Dealer 17 Settings
+	QHBoxLayout* dealer17Layout = new QHBoxLayout();
+	QLabel* dealer17Label = new QLabel("Select Dealer on 17");
+	QComboBox* dealer17Select = new QComboBox();
+	dealer17Select->addItem("Dealer Hits on 17");
+	dealer17Select->addItem("Dealer Stands on 17");
+	dealer17Layout->addWidget(dealer17Label);
+	dealer17Layout->addWidget(dealer17Select);
+	settingsLayout->addLayout(dealer17Layout);
+
+	QObject::connect(dealer17Select, QOverload<int>::of(&QComboBox::currentIndexChanged),
+		[&](int index) {
+			// Replace with appropriate function call
+		});
+
+	// Ensure the settings layout does not stretch vertically beyond the required widgets
+	settingsLayout->addStretch();
+
+
+	/*
+	* DISPLAY
+	*/
 	mainWidget.show();
 	return app.exec();
 }

@@ -151,14 +151,17 @@
   <ItemGroup>
     <ClCompile Include="card.cpp" />
     <ClCompile Include="main.cpp" />
+    <ClCompile Include="nonesense.cpp" />
     <ClCompile Include="processor.cpp" />
+    <ClCompile Include="procHelpers.cpp" />
     <ClCompile Include="uiFunctions.cpp" />
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="card.h" />
-    <ClInclude Include="dealerColumns.h" />
-    <ClInclude Include="playerRows.h" />
+    <ClInclude Include="dealerPosition.h" />
+    <ClInclude Include="playerPosition.h" />
     <ClInclude Include="person.h" />
+    <ClInclude Include="procHelpers.h" />
     <ClInclude Include="rank.h" />
     <ClInclude Include="strategies.h" />
     <ClInclude Include="suit.h" />

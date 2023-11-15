@@ -51,6 +51,12 @@
     <ClCompile Include="uiFunctions.cpp">
       <Filter>Source Files\Helpers</Filter>
     </ClCompile>
+    <ClCompile Include="nonesense.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="procHelpers.cpp">
+      <Filter>Source Files\Helpers</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="processor.h">
@@ -68,16 +74,19 @@
     <ClInclude Include="person.h">
       <Filter>Header Files\Enum</Filter>
     </ClInclude>
-    <ClInclude Include="dealerColumns.h">
+    <ClInclude Include="dealerPosition.h">
       <Filter>Header Files\Enum</Filter>
     </ClInclude>
-    <ClInclude Include="playerRows.h">
+    <ClInclude Include="playerPosition.h">
       <Filter>Header Files\Enum</Filter>
     </ClInclude>
     <ClInclude Include="strategies.h">
       <Filter>Header Files\Strategies</Filter>
     </ClInclude>
     <ClInclude Include="uiFunctions.h">
+      <Filter>Header Files\Helpers</Filter>
+    </ClInclude>
+    <ClInclude Include="procHelpers.h">
       <Filter>Header Files\Helpers</Filter>
     </ClInclude>
   </ItemGroup>

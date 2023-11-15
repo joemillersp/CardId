@@ -137,7 +137,6 @@ void Card::highlightRankMatch(cv::Mat rankImg, const std::vector<std::pair<cv::M
 
 	// Now we have the best match, we can print it out and set the rank
 	if (maxValAll > 0.6) { // Only accept matches above the threshold
-		std::cout << "Best matched with precision: " << maxValAll << " to template: " << bestMatchTemplateName << std::endl;
 		setRankByFileName(bestMatchTemplateName);
 	}
 	else {

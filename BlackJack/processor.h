@@ -12,6 +12,8 @@
 #include <tesseract/baseapi.h>
 #include "card.h"
 #include "person.h"
+#include "dealerPosition.h"
+#include "playerPosition.h"
 
 
 class Processor {
@@ -24,14 +26,14 @@ private:
 	cv::Mat dealersImg;
 
 	std::ostringstream oss;
-	std::string generateCardShortHandName(const Card& card);
 
-	void printCardsOnTable();
+	// Settings 
+	int deckSize;
+	bool standOn17;
+	bool dasOffered;
+
+	// Functions
 	bool matchLocExistsInList(const std::vector<Card>& cardsVector, const cv::Point& matchLoc);
-	bool isTenValueCard(const Rank& rank) const;
-	int getSoftTotalExcludingAces() const;
-	int computePlayerHandTotal() const;
-	bool playerHasBlackjack() const;
 	void highlightTemplateMatch(cv::Mat* img, Person person, int frameNum);
 
 public:
@@ -52,13 +54,11 @@ public:
 
 	std::string getOverallCardsStr();
 
+	void saveDas(int i);
+
 	void setPlayersImg(cv::Mat img);
 	void setDealersImg(cv::Mat img);
 
 	void clearHands();
 	void startShoeCount();
-
-	void stopProcess();
-
-	bool isSoftPlayerHand() const;
 };

@@ -1,6 +1,6 @@
 #pragma once
 
-enum class PlayerRows {
+enum class PlayerPosition {
 	// Soft Hands
 	P_A9,
 	P_A8,
@@ -51,4 +51,6 @@ enum class PlayerRows {
 	P_44_DAS,
 	P_33_DAS,
 	P_22_DAS,
+	BUST,
+	ERR,
 };
