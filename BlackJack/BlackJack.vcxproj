@@ -152,6 +152,7 @@
     <ClCompile Include="card.cpp" />
     <ClCompile Include="main.cpp" />
     <ClCompile Include="processor.cpp" />
+    <ClCompile Include="uiFunctions.cpp" />
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="card.h" />
@@ -162,6 +163,7 @@
     <ClInclude Include="strategies.h" />
     <ClInclude Include="suit.h" />
     <ClInclude Include="processor.h" />
+    <ClInclude Include="uiFunctions.h" />
   </ItemGroup>
   <ItemGroup>
     <Text Include="CMakeLists.txt" />

@@ -31,6 +31,12 @@
     <Filter Include="Header Files\Strategies">
       <UniqueIdentifier>{6ee45a3a-bdf0-4952-a3a1-9287157fbf75}</UniqueIdentifier>
     </Filter>
+    <Filter Include="Header Files\Helpers">
+      <UniqueIdentifier>{82a15a05-8ec7-468b-ab58-e5baaee7075e}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source Files\Helpers">
+      <UniqueIdentifier>{02c6d9d7-ea69-42b2-9b24-c86cd832d2af}</UniqueIdentifier>
+    </Filter>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="main.cpp">
@@ -41,6 +47,9 @@
     </ClCompile>
     <ClCompile Include="processor.cpp">
       <Filter>Source Files\Objects</Filter>
+    </ClCompile>
+    <ClCompile Include="uiFunctions.cpp">
+      <Filter>Source Files\Helpers</Filter>
     </ClCompile>
   </ItemGroup>
   <ItemGroup>
@@ -67,6 +76,9 @@
     </ClInclude>
     <ClInclude Include="strategies.h">
       <Filter>Header Files\Strategies</Filter>
+    </ClInclude>
+    <ClInclude Include="uiFunctions.h">
+      <Filter>Header Files\Helpers</Filter>
     </ClInclude>
   </ItemGroup>
   <ItemGroup>
