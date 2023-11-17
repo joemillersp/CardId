@@ -396,3 +396,9 @@ FodyWeavers.xsd
 
 # JetBrains Rider
 *.sln.iml
+
+/Journal.docx
+/BlackJack/out/
+/BlackJack/.vscode/
+/BlackJack/captured_screen.png
+/BlackJack/path_to_output_image.jpg
