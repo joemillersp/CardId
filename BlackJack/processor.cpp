@@ -1,6 +1,7 @@
 #include "processor.h"
 #include "procHelpers.h"
 #include "strategies.h"
+#include "guid.h"
 
 // Default Constructor
 Processor::Processor() : deckSize(312), standOn17(false), dasOffered(false) {};
@@ -243,7 +244,7 @@ std::string Processor::getPlayersCardsStr()
 	oss.clear();
 	oss << std::endl;
 	for (const auto& card : playersHand) {
-		oss << card.getRankStr() << " of " << card.getSuitStr() << " (" << boost::uuids::to_string(card.getId()).substr(0, 4) << ")"
+		oss << card.getRankStr() << " of " << card.getSuitStr() << " (" << guidToString(card.getId()).substr(0, 4) << ")"
 			<< std::endl;
 	}
 	return oss.str();
@@ -255,7 +256,7 @@ std::string Processor::getDealersCardsStr()
 	oss.clear();
 	oss << std::endl;
 	for (const auto& card : dealersHand) {
-		oss << card.getRankStr() << " of " << card.getSuitStr() << " (" << boost::uuids::to_string(card.getId()).substr(0, 4) << ")"
+		oss << card.getRankStr() << " of " << card.getSuitStr() << " (" << guidToString(card.getId()).substr(0, 4) << ")"
 			<< std::endl;
 	}
 	return oss.str();

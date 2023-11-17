@@ -8,8 +8,6 @@
 #include <gdiplus.h>
 #pragma comment(lib, "gdiplus.lib")
 #include <opencv2/opencv.hpp>
-#include <opencv2/text/ocr.hpp>
-#include <tesseract/baseapi.h>
 #include "card.h"
 #include "person.h"
 #include "dealerPosition.h"

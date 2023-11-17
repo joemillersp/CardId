@@ -1,12 +1,12 @@
 #include "card.h"
-
+#include "guid.h"
 
 // Default constructor
-Card::Card() : id(boost::uuids::random_generator()()), suit(Suit::UNKNOWN), rank(Rank::UNKNOWN) {}
+Card::Card() : id(generateGuid()), suit(Suit::UNKNOWN), rank(Rank::UNKNOWN) {}
 
 // Initializing on recognition constructor
 Card::Card(std::string filename, cv::Point loco) : suit(Suit::UNKNOWN), rank(Rank::UNKNOWN), loco(loco) {
-	id = (boost::uuids::random_generator()());
+	id = generateGuid();
 
 	if (filename == "Hearts") { suit = Suit::Hearts; }
 	else if (filename == "Diamonds") { suit = Suit::Diamonds; }
@@ -68,7 +68,7 @@ void Card::setLoco(cv::Point l)
 }
 
 // Getters
-boost::uuids::uuid Card::getId() const {
+GUID Card::getId() const {
 	return id;
 }
 

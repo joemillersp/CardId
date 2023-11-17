@@ -8,20 +8,18 @@
 #include <vector>
 
 // External library includes
-#include <boost/uuid/uuid.hpp>
-#include <boost/uuid/uuid_generators.hpp>
-#include <boost/uuid/uuid_io.hpp>
 #include <opencv2/opencv.hpp>
 
 // Local project includes
 #include "rank.h"
 #include "suit.h"
+#include "guid.h" 
 
 #pragma comment(lib, "Bcrypt.lib")
 
 class Card {
 private:
-	boost::uuids::uuid id;
+	GUID id;
 	Suit suit;
 	Rank rank;
 	cv::Point loco;
@@ -43,7 +41,7 @@ public:
 	void setLoco(cv::Point l);
 
 	// Getters (or accessors)
-	boost::uuids::uuid getId() const;
+	GUID getId() const;
 
 	Rank getRank() const;
 	std::string getRankStr() const;
