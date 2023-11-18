@@ -402,3 +402,21 @@ FodyWeavers.xsd
 /BlackJack/.vscode/
 /BlackJack/captured_screen.png
 /BlackJack/path_to_output_image.jpg
+
+# Local builds, capture data, settings, and credentials
+/build*/
+/out/
+/CMakeUserPresets.json
+**/CMakeUserPresets.json
+/captures/
+/screenshots/
+/private/
+**/captured_screen.png
+**/screenshot_*.png
+**/path_to_output_image.jpg
+*.local.ini
+*.local.json
+.env
+.env.*
+*.pem
+*.key
