@@ -1,0 +1,27 @@
+cmake_minimum_required(VERSION 3.20)
+project(CardId VERSION 1.0 LANGUAGES CXX)
+
+set(CMAKE_CXX_STANDARD 17)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+set(CMAKE_CXX_EXTENSIONS OFF)
+include(CTest)
+option(CARDID_BUILD_GUI "Build the Qt/OpenCV screen reader" OFF)
+
+function(cardid_warnings target)
+  if(MSVC)
+    target_compile_options(${target} PRIVATE /W4 /permissive-)
+  else()
+    target_compile_options(${target} PRIVATE -Wall -Wextra -Wpedantic)
+  endif()
+endfunction()
+
+add_library(blackjack_core BlackJack/blackjack.cpp)
+target_include_directories(blackjack_core PUBLIC BlackJack)
+cardid_warnings(blackjack_core)
+
+if(BUILD_TESTING)
+  add_executable(blackjack_tests tests/blackjack_tests.cpp)
+  target_link_libraries(blackjack_tests PRIVATE blackjack_core)
+  cardid_warnings(blackjack_tests)
+  add_test(NAME blackjack_logic COMMAND blackjack_tests)
+endif()
