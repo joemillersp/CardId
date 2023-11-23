@@ -1,55 +1,26 @@
-// Include guards to prevent double inclusion
-#ifndef CARD_H
-#define CARD_H
+#pragma once
 
-// Standard Library includes
-#include <iostream>
+#include <opencv2/core.hpp>
 #include <string>
-#include <vector>
-
-// External library includes
-#include <opencv2/opencv.hpp>
-
-// Local project includes
 #include "rank.h"
 #include "suit.h"
-#include "guid.h" 
 
-#pragma comment(lib, "Bcrypt.lib")
-
+// A recognized card is data. Template loading and matching belong to Processor.
 class Card {
-private:
-	GUID id;
-	Suit suit;
-	Rank rank;
-	cv::Point loco;
-
-	// Internal functions
-	void highlightRankMatch(cv::Mat rankImg, const std::vector<std::pair<cv::Mat, std::string>>& templates);
-	void setRankByFileName(std::string fileName);
-
 public:
-	// Constructors
-	Card();  // Default constructor
-	Card(std::string filename, cv::Point loco);
+    Card() = default;
+    Card(Rank rank, Suit suit, cv::Point location = {})
+        : rank_(rank), suit_(suit), location_(location) {}
 
-	// Destructor
-	~Card();
+    Rank getRank() const noexcept { return rank_; }
+    Suit getSuit() const noexcept { return suit_; }
+    cv::Point getLoco() const noexcept { return location_; }
+    void setLoco(cv::Point location) noexcept { location_ = location; }
+    std::string getRankStr() const;
+    std::string getSuitStr() const;
 
-	// Setters (or mutators)
-	void setRank(cv::Mat rankImg);
-	void setLoco(cv::Point l);
-
-	// Getters (or accessors)
-	GUID getId() const;
-
-	Rank getRank() const;
-	std::string getRankStr() const;
-
-	Suit getSuit() const;
-	std::string getSuitStr() const;
-
-	cv::Point getLoco() const;
+private:
+    Rank rank_ = Rank::UNKNOWN;
+    Suit suit_ = Suit::UNKNOWN;
+    cv::Point location_{};
 };
-
-#endif  // CARD_H
