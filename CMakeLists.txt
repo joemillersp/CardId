@@ -38,10 +38,24 @@ if(CARDID_BUILD_GUI)
   target_include_directories(cardid_capture PUBLIC ${OpenCV_INCLUDE_DIRS})
   target_link_libraries(cardid_capture PUBLIC blackjack_core Qt${QT_VERSION_MAJOR}::Widgets ${OpenCV_LIBS})
   cardid_warnings(cardid_capture)
+  add_executable(CardId BlackJack/main.cpp BlackJack/regionSelector.cpp BlackJack/uiFunctions.cpp)
+  target_link_libraries(CardId PRIVATE cardid_capture)
+  cardid_warnings(CardId)
+  add_custom_command(TARGET CardId POST_BUILD
+    COMMAND ${CMAKE_COMMAND} -E copy_directory "${CMAKE_CURRENT_SOURCE_DIR}/cards" "$<TARGET_FILE_DIR:CardId>/cards")
   if(BUILD_TESTING)
+    if(WIN32 AND TARGET Qt${QT_VERSION_MAJOR}::QOffscreenIntegrationPlugin)
+      add_custom_command(TARGET CardId POST_BUILD
+        COMMAND ${CMAKE_COMMAND} -E make_directory "$<TARGET_FILE_DIR:CardId>/plugins/platforms"
+        COMMAND ${CMAKE_COMMAND} -E copy_if_different
+          "$<TARGET_FILE:Qt${QT_VERSION_MAJOR}::QOffscreenIntegrationPlugin>"
+          "$<TARGET_FILE_DIR:CardId>/plugins/platforms")
+    endif()
     add_executable(recognition_tests tests/recognition_tests.cpp)
     target_link_libraries(recognition_tests PRIVATE cardid_capture)
     cardid_warnings(recognition_tests)
     add_test(NAME image_recognition COMMAND recognition_tests "${CMAKE_CURRENT_SOURCE_DIR}/cards")
+    add_test(NAME gui_startup COMMAND CardId --smoke-test)
+    set_tests_properties(gui_startup PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen" TIMEOUT 15)
   endif()
 endif()
